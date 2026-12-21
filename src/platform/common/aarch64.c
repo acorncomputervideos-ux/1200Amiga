@@ -49,7 +49,9 @@ const uint8_t *plat_ext_rom(size_t *size)
 }
 
 /* No display driver yet: frames stay in memory. */
-void plat_present(const uint32_t *fb, int w, int h) { (void)fb; (void)w; (void)h; }
+void plat_present(const uint32_t *fb, int w, int h, uint32_t frame)
+{ (void)fb; (void)w; (void)h; (void)frame; }
+unsigned plat_buttons(uint32_t frame) { (void)frame; return 0; }
 
 /* The ADF counts as loaded only if U-Boot also stored its size in front of
  * it, so stale memory is never mistaken for a disk. */

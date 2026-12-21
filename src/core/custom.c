@@ -30,7 +30,8 @@ uint16_t custom_read(struct amiga *a, uint32_t reg)
     case R_JOY1DAT: return 0;
     case R_ADKCONR: return c->adkcon;
     case 0x01A:     return disk_read_bytr(a);     /* DSKBYTR */
-    case R_POTGOR:  return 0xFF00;    /* right mouse/fire buttons released */
+    case R_POTGOR:                    /* bit 10: port 1 right button, low = pressed */
+        return a->buttons & AMIGA_BTN_RMB ? 0xFB00 : 0xFF00;
     case R_INTENAR: return c->intena;
     case R_INTREQR: return c->intreq;
     case R_DENISEID: return LISA_ID;

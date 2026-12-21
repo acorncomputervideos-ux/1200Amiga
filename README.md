@@ -55,6 +55,8 @@ Host options:
 | `-w`        | write changes back to the ADF (otherwise it is read-only on disk; the emulated disk stays writable) |
 | `-t secs`   | run for this many seconds of A1200 time (default 12, or 90 with a disk) |
 | `-f n`      | floppy speed multiplier (1 = real 300 rpm)                  |
+| `-c secs`   | click the left mouse button at that time (repeatable; `20r` right button, `20j` joystick fire) |
+| `-e secs`   | with `-s`, also save a frame every `secs` seconds as `shot-<time>s.ppm` |
 
 `make host` also builds `build/testdisk.adf`, a tiny bootable disk whose boot
 block ([tests/rom/bootblock.s](tests/rom/bootblock.s)) paints colour bars.

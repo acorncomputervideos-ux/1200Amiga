@@ -61,7 +61,13 @@ typedef struct amiga {
     uint32_t eclock_accum;            /* CPU cycles not yet turned to E    */
     uint32_t unmapped_reads, unmapped_writes;
     uint32_t last_unmapped;           /* address of the latest one         */
+    uint8_t  buttons;                 /* AMIGA_BTN_* currently held down   */
 } amiga_t;
+
+/* Buttons, as the platform reports them (1 = pressed). */
+#define AMIGA_BTN_LMB    0x01u        /* port 1 left mouse:  CIA-A PA6     */
+#define AMIGA_BTN_RMB    0x02u        /* port 1 right mouse: POTGOR bit 10 */
+#define AMIGA_BTN_FIRE2  0x04u        /* port 2 joystick fire: CIA-A PA7   */
 
 /* Wire up the machine (chip_ram must point to CHIP_RAM_SIZE bytes) and
  * reset the chips. The CPU stays off until amiga_start_cpu(). */

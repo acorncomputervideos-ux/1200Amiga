@@ -26,8 +26,12 @@ void        plat_adf_changed(const uint8_t *adf);
  * multiplier (1 = real 300 rpm). */
 int         plat_run_seconds(int suggested);
 int         plat_disk_speed(void);
-/* Called with each finished frame (DISPLAY_W x DISPLAY_H, 0x00RRGGBB). */
-void        plat_present(const uint32_t *fb, int w, int h);
+/* Called with each finished frame (DISPLAY_W x DISPLAY_H, 0x00RRGGBB);
+ * frame counts from 1, and PLAT_LAST_FRAME marks the final call. */
+#define PLAT_LAST_FRAME 0xFFFFFFFFu
+void        plat_present(const uint32_t *fb, int w, int h, uint32_t frame);
+/* Buttons held down at the start of the given frame (AMIGA_BTN_* bits). */
+unsigned    plat_buttons(uint32_t frame);
 __attribute__((noreturn)) void plat_halt(void);
 
 #endif

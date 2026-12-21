@@ -4,6 +4,7 @@
  */
 #define _POSIX_C_SOURCE 200809L
 #include "../platform.h"
+#include "../../core/amiga.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -17,6 +18,13 @@ static size_t rom_len, ext_len;
 static const char *screenshot, *adf_path;
 static uint8_t *adf_data;
 static int save_adf, run_seconds, disk_speed = 1;
+static double every;                     /* -e: seconds between screenshots */
+
+/* -c: scripted button presses, each held for 10 frames (0.2 s). */
+#define MAX_CLICKS 32
+#define CLICK_FRAMES 10
+static struct { uint32_t frame; unsigned buttons; } clicks[MAX_CLICKS];
+static int nclicks;
 
 void plat_init(void) {}
 const char *plat_name(void) { return "Linux host"; }
@@ -33,12 +41,10 @@ uint64_t plat_tick_hz(void) { return 1000000000u; }
 const uint8_t *plat_rom(size_t *size) { *size = rom_len; return rom_data; }
 const uint8_t *plat_ext_rom(size_t *size) { *size = ext_len; return ext_data; }
 
-/* With -s FILE, the last frame is saved as a PPM image (lines doubled). */
-void plat_present(const uint32_t *fb, int w, int h)
+static void save_ppm(const char *path, const uint32_t *fb, int w, int h)
 {
-    if (!screenshot) return;
-    FILE *f = fopen(screenshot, "wb");
-    if (!f) { perror(screenshot); return; }
+    FILE *f = fopen(path, "wb");
+    if (!f) { perror(path); return; }
     fprintf(f, "P6 %d %d 255\n", w, h * 2);
     for (int y = 0; y < h * 2; y++)
         for (int x = 0; x < w; x++) {
@@ -46,6 +52,41 @@ void plat_present(const uint32_t *fb, int w, int h)
             fputc((int)(p >> 16) & 0xFF, f); fputc((int)(p >> 8) & 0xFF, f); fputc((int)p & 0xFF, f);
         }
     fclose(f);
+}
+
+/* With -s FILE the last frame is saved as a PPM image (lines doubled); with
+ * -e SECS too, also one every SECS seconds as FILE-<seconds>s.ppm. */
+void plat_present(const uint32_t *fb, int w, int h, uint32_t frame)
+{
+    if (!screenshot) return;
+    if (frame == PLAT_LAST_FRAME) { save_ppm(screenshot, fb, w, h); return; }
+    uint32_t step = (uint32_t)(every * 50 + 0.5);
+    if (!step || frame % step) return;
+    char path[1024];
+    size_t n = strlen(screenshot);
+    int base = n > 4 && !strcmp(screenshot + n - 4, ".ppm") ? (int)n - 4 : (int)n;
+    snprintf(path, sizeof path, "%.*s-%05.1fs.ppm", base, screenshot, frame / 50.0);
+    save_ppm(path, fb, w, h);
+}
+
+unsigned plat_buttons(uint32_t frame)
+{
+    unsigned b = 0;
+    for (int i = 0; i < nclicks; i++)
+        if (frame >= clicks[i].frame && frame < clicks[i].frame + CLICK_FRAMES)
+            b |= clicks[i].buttons;
+    return b;
+}
+
+static void add_click(const char *val)
+{
+    char *end;
+    double t = strtod(val, &end);
+    unsigned b = *end == 'r' ? AMIGA_BTN_RMB : *end == 'j' ? AMIGA_BTN_FIRE2 : AMIGA_BTN_LMB;
+    if (nclicks < MAX_CLICKS && t >= 0) {
+        clicks[nclicks].frame = (uint32_t)(t * 50 + 0.5) + 1;
+        clicks[nclicks++].buttons = b;
+    }
 }
 
 uint8_t *plat_adf(int *write_protected)
@@ -89,7 +130,10 @@ static void usage(void)
         "  -d FILE   insert an ADF disk image in DF0\n"
         "  -w        save changes the Amiga makes to the ADF\n"
         "  -t SECS   run the ROM for SECS seconds of A1200 time\n"
-        "  -f N      spin the floppy N times faster than real\n");
+        "  -f N      spin the floppy N times faster than real\n"
+        "  -c SECS   click the left mouse button at SECS seconds (repeatable;\n"
+        "            SECSr for the right button, SECSj for joystick fire)\n"
+        "  -e SECS   with -s, also save a frame every SECS seconds\n");
     exit(2);
 }
 
@@ -105,6 +149,8 @@ int main(int argc, char **argv)
         else if (!strcmp(opt, "-d")) adf_path = val;
         else if (!strcmp(opt, "-t")) run_seconds = atoi(val);
         else if (!strcmp(opt, "-f")) disk_speed = atoi(val) > 0 ? atoi(val) : 1;
+        else if (!strcmp(opt, "-c")) add_click(val);
+        else if (!strcmp(opt, "-e")) every = atof(val);
         else usage();
     }
     if (adf_path) {

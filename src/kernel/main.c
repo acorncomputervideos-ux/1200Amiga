@@ -52,11 +52,17 @@ static int chipset_selftest(amiga_t *a, const rom_info_t *rom)
     return ok;
 }
 
-/* Run n frames; returns elapsed host microseconds. */
-static uint64_t run_frames(amiga_t *a, int n)
+/* Run n frames; returns elapsed host microseconds. With present set, the
+ * platform sees every frame and supplies the buttons. */
+static uint32_t frame_no;
+static uint64_t run_frames(amiga_t *a, int n, bool present)
 {
     uint64_t t0 = plat_ticks();
-    for (int i = 0; i < n; i++) amiga_run_frame(a);
+    for (int i = 0; i < n; i++) {
+        if (present) a->buttons = (uint8_t)plat_buttons(frame_no + 1);
+        amiga_run_frame(a);
+        if (present) plat_present(a->framebuffer, DISPLAY_W, DISPLAY_H, ++frame_no);
+    }
     return (plat_ticks() - t0) * 1000000u / plat_tick_hz();
 }
 
@@ -86,7 +92,7 @@ static uint32_t chip32(uint32_t addr)
 static int run_builtin_test(amiga_t *a)
 {
     kputs("\nRunning the built-in 68k test program for 1 s of A1200 time...\n");
-    uint64_t us = run_frames(a, 50);
+    uint64_t us = run_frames(a, 50, false);
     int ok = 1;
     uint32_t vbl = chip32(0x1000), cia = chip32(0x1004), loops = chip32(0x1008);
     ok &= check("overlay dropped, RESET instruction restored it", chip32(0x1010) == 0xC0DE);
@@ -103,7 +109,7 @@ static void run_kickstart(amiga_t *a, int seconds)
     kprintf("\nRunning the ROM for %d s of A1200 time...\n", seconds);
     for (int t = 0; t < seconds; ) {
         int step = seconds - t < 4 ? seconds - t : 4;
-        uint64_t us = run_frames(a, step * 50);
+        uint64_t us = run_frames(a, step * 50, true);
         t += step;
         kprintf("  t=%2ds", t);
         report_speed(step * 50, us);
@@ -119,7 +125,7 @@ static void run_kickstart(amiga_t *a, int seconds)
         floppy_flush(&a->df0);
         if (a->df0.dirty) plat_adf_changed(a->df0.image);
     }
-    plat_present(a->framebuffer, DISPLAY_W, DISPLAY_H);
+    plat_present(a->framebuffer, DISPLAY_W, DISPLAY_H, PLAT_LAST_FRAME);
 }
 
 static void describe_disk(const uint8_t *adf)

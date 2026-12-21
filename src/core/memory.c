@@ -47,8 +47,11 @@ static void note_unmapped(struct amiga *a, uint32_t addr, int write)
 static uint8_t cia_bus_read(struct amiga *a, uint32_t addr)
 {
     int reg = (addr >> 8) & 0xF;
-    /* Drive status lines (PA2-PA5) come from DF0; the fire buttons stay up. */
-    a->cia_a.in_a = floppy_status(&a->df0);
+    /* Drive status lines (PA2-PA5) come from DF0; PA6/PA7 are the fire
+     * buttons, active low. */
+    uint8_t fire = (uint8_t)((a->buttons & AMIGA_BTN_LMB ? 0x40 : 0) |
+                             (a->buttons & AMIGA_BTN_FIRE2 ? 0x80 : 0));
+    a->cia_a.in_a = (uint8_t)(floppy_status(&a->df0) & ~fire);
     if ((addr & 1) && !(addr & 0x1000)) return cia_read(&a->cia_a, reg);
     if (!(addr & 1) && !(addr & 0x2000)) return cia_read(&a->cia_b, reg);
     return 0xFF;
