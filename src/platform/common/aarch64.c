@@ -51,6 +51,7 @@ const uint8_t *plat_ext_rom(size_t *size)
 /* No display driver yet: frames stay in memory. */
 void plat_present(const uint32_t *fb, int w, int h, uint32_t frame)
 { (void)fb; (void)w; (void)h; (void)frame; }
+void plat_audio(const int16_t *samples, uint32_t n) { (void)samples; (void)n; }  /* HDMI audio: milestone 5 */
 void plat_poll_input(uint32_t frame, plat_input_t *in)
 { (void)frame; *in = (plat_input_t){0}; }   /* USB input: milestone 4 */
 

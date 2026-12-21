@@ -30,7 +30,7 @@
       Paula disk DMA (read, write, WORDSYNC), index pulse on CIA-B FLAG,
       /CHNG, write-protect, written tracks decoded back into the ADF.
       Kickstart 3.1 boots the AROS boot floppy to a shell
-- [x] 121 host unit checks, including a real 68k test program
+- [x] 133 host unit checks, including a real 68k test program
 
 Known shortcuts to revisit: blits finish instantly, the copper and display
 work a line at a time (no mid-line effects), CPU timing ignores chip-bus
@@ -57,7 +57,10 @@ contention, and Musashi's 68020 cycle counts are approximate.
 
 ## Milestone 5: sound
 
-- [ ] Paula 4-channel DMA audio, period/volume, filter
+- [x] Paula 4-channel audio: DMA with block interrupts, manual (AUDxDAT)
+      mode, period and volume, channels 0/3 left and 1/2 right, mixed to
+      48 kHz stereo with a box filter, the LED low-pass filter (CIA-A PA1)
+- [ ] ADKCON period/volume modulation; audio DMA timing inside a line
 - [ ] Mixing on core 2, out over HDMI audio
 
 ## Milestone 6: speed

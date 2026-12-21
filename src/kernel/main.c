@@ -66,7 +66,12 @@ static uint64_t run_frames(amiga_t *a, int n, bool present)
             amiga_mouse_move(a, in.mouse_dx, in.mouse_dy);
         }
         amiga_run_frame(a);
-        if (present) plat_present(a->framebuffer, DISPLAY_W, DISPLAY_H, ++frame_no);
+        static int16_t sound[AUDIO_BUF_FRAMES * 2];
+        uint32_t got = audio_take(a, sound, AUDIO_BUF_FRAMES);
+        if (present) {
+            plat_audio(sound, got);
+            plat_present(a->framebuffer, DISPLAY_W, DISPLAY_H, ++frame_no);
+        }
     }
     return (plat_ticks() - t0) * 1000000u / plat_tick_hz();
 }

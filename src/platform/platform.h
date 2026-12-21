@@ -37,6 +37,9 @@ typedef struct plat_input {
     int      mouse_dx, mouse_dy;
 } plat_input_t;
 void        plat_poll_input(uint32_t frame, plat_input_t *in);
+/* The frame's sound: n stereo frames of interleaved signed 16-bit L, R
+ * at 48 kHz (about 960 per frame). */
+void        plat_audio(const int16_t *samples, uint32_t n);
 __attribute__((noreturn)) void plat_halt(void);
 
 #endif

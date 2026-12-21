@@ -19,6 +19,40 @@ static const char *screenshot, *adf_path;
 static uint8_t *adf_data;
 static int save_adf, run_seconds, disk_speed = 1;
 static void usage(void) __attribute__((noreturn));
+
+/* -a: the sound, as a 48 kHz 16-bit stereo WAV file. */
+static FILE *wav;
+static uint32_t wav_frames;
+
+static void put_le(FILE *f, uint32_t v, int bytes)
+{
+    for (int i = 0; i < bytes; i++) fputc((int)(v >> (8 * i)) & 0xFF, f);
+}
+
+static void wav_header(FILE *f, uint32_t frames)
+{
+    uint32_t data = frames * 4;
+    fputs("RIFF", f); put_le(f, 36 + data, 4); fputs("WAVEfmt ", f);
+    put_le(f, 16, 4); put_le(f, 1, 2); put_le(f, 2, 2);          /* PCM, stereo */
+    put_le(f, 48000, 4); put_le(f, 48000 * 4, 4); put_le(f, 4, 2); put_le(f, 16, 2);
+    fputs("data", f); put_le(f, data, 4);
+}
+
+void plat_audio(const int16_t *samples, uint32_t n)
+{
+    if (!wav) return;
+    for (uint32_t i = 0; i < n * 2; i++) put_le(wav, (uint16_t)samples[i], 2);
+    wav_frames += n;
+}
+
+static void wav_close(void)
+{
+    if (!wav) return;
+    rewind(wav);
+    wav_header(wav, wav_frames);
+    fclose(wav);
+    wav = NULL;
+}
 static double every;                     /* -e: seconds between screenshots */
 
 /* -c: scripted button presses, each held for 10 frames (0.2 s). */
@@ -149,7 +183,7 @@ static uint8_t *load(const char *path, size_t *len)
     return d;
 }
 
-void plat_halt(void) { fflush(stdout); exit(0); }
+void plat_halt(void) { wav_close(); fflush(stdout); exit(0); }
 
 static void usage(void)
 {
@@ -164,7 +198,8 @@ static void usage(void)
         "            SECSr for the right button, SECSj for joystick fire)\n"
         "  -m SECS:DX,DY  move the mouse DX,DY counts from SECS seconds on,\n"
         "            8 counts a frame (repeatable)\n"
-        "  -e SECS   with -s, also save a frame every SECS seconds\n");
+        "  -e SECS   with -s, also save a frame every SECS seconds\n"
+        "  -a FILE   record the sound as a 48 kHz stereo WAV file\n");
     exit(2);
 }
 
@@ -182,6 +217,10 @@ int main(int argc, char **argv)
         else if (!strcmp(opt, "-f")) disk_speed = atoi(val) > 0 ? atoi(val) : 1;
         else if (!strcmp(opt, "-c")) add_click(val);
         else if (!strcmp(opt, "-m")) add_move(val);
+        else if (!strcmp(opt, "-a")) {
+            if (!(wav = fopen(val, "wb"))) { perror(val); return 1; }
+            wav_header(wav, 0);
+        }
         else if (!strcmp(opt, "-e")) every = atof(val);
         else usage();
     }

@@ -451,6 +451,95 @@ static void test_sprites(amiga_t *a)
     a->buttons = 0;
 }
 
+/* Paula audio: pitch, volume, stereo placement, block interrupts,
+ * manual mode and the LED filter, measured in the 48 kHz output. */
+static int16_t snd[AUDIO_BUF_FRAMES * 2 * 60];
+static uint32_t record(amiga_t *a, int frames, int *irqs, int channel)
+{
+    uint32_t n = 0;
+    *irqs = 0;
+    for (int f = 0; f < frames; f++) {
+        for (uint32_t l = 0; l < PAL_LINES_PER_FRAME; l++) {
+            amiga_run_line(a);
+            if (a->custom.intreq & (INT_AUD0 << channel)) {
+                (*irqs)++;
+                a->custom.intreq &= (uint16_t)~(INT_AUD0 << channel);
+            }
+        }
+        n += audio_take(a, snd + n * 2, AUDIO_BUF_FRAMES);
+    }
+    return n;
+}
+static int rising(const int16_t *s, uint32_t n, int side)
+{
+    int c = 0;
+    for (uint32_t i = 1; i < n; i++) c += s[(i - 1) * 2 + side] < 0 && s[i * 2 + side] >= 0;
+    return c;
+}
+static int peak(const int16_t *s, uint32_t n, int side, uint32_t from)
+{
+    int p = 0;
+    for (uint32_t i = from; i < n; i++) {
+        int v = s[i * 2 + side] < 0 ? -s[i * 2 + side] : s[i * 2 + side];
+        if (v > p) p = v;
+    }
+    return p;
+}
+
+static void test_audio(amiga_t *a)
+{
+    memset(chip, 0, sizeof chip);
+    amiga_init(a, chip, rom, sizeof rom);
+    a->cpu_enabled = false;
+    int irqs;
+
+    /* A 4-sample square wave at period 443: 3546895 / (4 x 443) = 2001.6 Hz.
+     * 50 PAL frames are 50 x 313 x 227 colour clocks = 1.0016 s, so expect
+     * 48077 output samples, 2004.8 cycles and 2004.8 two-word blocks. */
+    put16(0x8000, 0x7F7F); put16(0x8002, 0x8080);
+    wptr(a, 0x0A0, 0x8000); wreg(a, 0x0A4, 2); wreg(a, 0x0A6, 443); wreg(a, 0x0A8, 64);
+    wreg(a, R_DMACON, 0x8000 | DMA_EN | 0x0001);
+    uint32_t n = record(a, 50, &irqs, 0);
+    printf("  audio: %u samples, %d cycles, %d interrupts in 50 frames\n", n, rising(snd, n, 0), irqs);
+    CHECK(n >= 48075 && n <= 48078);                     /* 48 kHz             */
+    int hz = rising(snd, n, 0);
+    CHECK(hz >= 2004 && hz <= 2006);
+    CHECK(peak(snd, n, 0, 0) >= 16000 && peak(snd, n, 0, 0) <= 16384);  /* full volume */
+    CHECK(peak(snd, n, 1, 0) == 0);                       /* channel 0 is left  */
+    CHECK(irqs >= 2004 && irqs <= 2006);                  /* one per 2-word block */
+
+    wreg(a, 0x0A8, 16);                                   /* volume 16 of 64    */
+    n = record(a, 5, &irqs, 0);
+    CHECK(peak(snd, n, 0, 100) >= 3900 && peak(snd, n, 0, 100) <= 4100);
+
+    /* The LED filter (CIA-A PA1 low) cuts an 8.9 kHz square to a fraction. */
+    wreg(a, 0x0A6, 100); wreg(a, 0x0A8, 64);
+    n = record(a, 5, &irqs, 0);
+    int open = peak(snd, n, 0, 100);
+    bus_write8(a, 0xBFE201, 0x03); bus_write8(a, 0xBFE001, 0x01);   /* PA1 low */
+    n = record(a, 5, &irqs, 0);
+    CHECK(open > 15000 && peak(snd, n, 0, 100) < open / 4);
+    bus_write8(a, 0xBFE001, 0x03);
+
+    /* DMA off: silence. */
+    wreg(a, R_DMACON, 0x0001);
+    n = record(a, 2, &irqs, 0);
+    CHECK(peak(snd, n, 0, 100) == 0);
+
+    /* Manual mode on channel 1 (right): an interrupt as the word starts,
+     * then it holds the last sample until another word is written. */
+    a->custom.intreq = 0;
+    wreg(a, 0x0B6, 200); wreg(a, 0x0B8, 64);
+    wreg(a, 0x0BA, 0x7F81);
+    CHECK(a->custom.intreq & (INT_AUD0 << 1));
+    a->custom.intreq = 0;
+    n = record(a, 1, &irqs, 1);
+    CHECK(irqs == 0 && peak(snd, n, 1, 0) >= 16000);
+    CHECK(snd[(n - 1) * 2 + 1] == -127 * 64 * 2);          /* held low byte      */
+    CHECK(peak(snd, n, 0, 0) == 0);
+    a->cpu_enabled = true;
+}
+
 static uint8_t adf[ADF_SIZE];
 
 static void fill_track_pattern(uint8_t *data, int track, uint8_t salt)
@@ -568,6 +657,7 @@ int main(void)
     test_blitter(&a);
     test_display(&a);
     test_sprites(&a);
+    test_audio(&a);
     test_cpu(&a);
     printf("%d/%d checks passed\n", total - failures, total);
     return failures ? EXIT_FAILURE : EXIT_SUCCESS;

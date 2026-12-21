@@ -11,6 +11,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "audio.h"
 #include "cia.h"
 #include "custom.h"
 #include "disk.h"
@@ -49,6 +50,7 @@ typedef struct amiga {
     gayle_t  gayle;
     floppy_t df0;
     disk_t   disk;
+    audio_t  audio;                   /* Paula's four channels and the mix */
 
     uint32_t      *framebuffer;       /* DISPLAY_W x DISPLAY_H, or NULL    */
 

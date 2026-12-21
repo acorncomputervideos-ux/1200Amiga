@@ -26,6 +26,7 @@
 |  mfm.c      AmigaDOS tracks   |                               |
 |  disk.c     Paula disk DMA    |                               |
 |  sprite.c   sprites           |                               |
+|  audio.c    Paula audio       |                               |
 |  rom.c      Kickstart checks  |                               |
 +-------------------------------+------------------------------+
 ```
@@ -58,6 +59,18 @@ port 2 fire button are CIA-A PA6 and PA7 (active low); the right button
 is POTGOR bit 10. On the host build, `-m` and `-c` script them; on
 THEA1200 they will come from the USB mouse and gamepad.
 
+## Sound
+
+Each channel plays one signed 8-bit sample every AUDxPER colour clocks.
+`audio.c` works through a line event by event (a channel's next sample or
+the end of an output sample, whichever comes first) and adds level x time
+for each side, so every 48 kHz output sample is the average of what Paula
+produced during it. That costs a few steps per line instead of one per
+colour clock, and keeps high-pitched samples from aliasing badly. The LED
+filter is a 2-pole Butterworth low-pass at 3.3 kHz, as on the A1200.
+The platform takes the frame's samples after each frame (`plat_audio`);
+on THEA1200 they will go to HDMI audio from core 2.
+
 ## Floppy
 
 An ADF holds only the 512-byte sectors, so `mfm.c` builds each track the way
@@ -84,6 +97,8 @@ Everything currently runs on core 0, one raster line at a time:
 3. CIA timers advance by the E-clock ticks of that line.
 4. Disk DMA moves the words that pass under the head in that line (about
    two at 300 rpm), and the index pulse sets CIA-B FLAG once a revolution.
+   Audio steps each channel through the line's 227 colour clocks and mixes
+   them into 48 kHz output samples (about three per line).
 5. Sprite DMA fetches control words or a line of data for each of the
    eight sprites, then the display renders the line's bitplanes into the
    framebuffer and draws the armed sprites over them by priority.

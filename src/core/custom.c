@@ -60,11 +60,18 @@ void custom_write(struct amiga *a, uint32_t reg, uint16_t v)
     }
     if (reg >= 0x180 && reg < 0x1C0) { display_write_color(c, reg, v); return; }
     if (reg >= R_SPR0PTH && reg < 0x180) { sprite_write(a, reg, v); return; }
+    if (reg >= 0x0A0 && reg < 0x0E0) {        /* AUD0-AUD3 */
+        if ((reg & 0xF) < 0xC) audio_write(a, reg, v);
+        return;
+    }
 
     switch (reg) {
-    case R_DMACON:
+    case R_DMACON: {
+        uint16_t old = c->dmacon;
         c->dmacon = (uint16_t)((setclr(c->dmacon, v) & 0x07FF) | (c->dmacon & DMA_BZERO));
+        if ((old ^ c->dmacon) & (DMA_EN | 0x000F)) audio_dmacon(a, old);
         break;
+    }
     case 0x020: a->disk.pt = (a->disk.pt & 0xFFFF) | (uint32_t)(v & 0x1F) << 16; break;
     case 0x022: a->disk.pt = (a->disk.pt & 0x1F0000) | (v & 0xFFFE); break;
     case 0x024: disk_write_len(a, v); break;           /* DSKLEN  */

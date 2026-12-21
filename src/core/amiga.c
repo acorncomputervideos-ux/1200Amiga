@@ -31,6 +31,7 @@ void amiga_reset_chips(amiga_t *a)
     cia_reset(&a->cia_b);
     gayle_reset(&a->gayle);
     disk_reset(a);
+    audio_reset(a);
     floppy_control(&a->df0, 0xFF);     /* CIA-B port B floats high: drive deselected */
     a->eclock_accum = 0;
     amiga_update_irq(a);
@@ -106,6 +107,7 @@ void amiga_run_line(amiga_t *a)
     cia_tick(&a->cia_b, e);
 
     disk_run_line(a);
+    audio_run_line(a);
     sprite_dma_line(a);
     display_line(a);
     cia_tod_pulse(&a->cia_b);                 /* CIA-B TOD counts hsync */
