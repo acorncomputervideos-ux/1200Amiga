@@ -30,8 +30,13 @@ int         plat_disk_speed(void);
  * frame counts from 1, and PLAT_LAST_FRAME marks the final call. */
 #define PLAT_LAST_FRAME 0xFFFFFFFFu
 void        plat_present(const uint32_t *fb, int w, int h, uint32_t frame);
-/* Buttons held down at the start of the given frame (AMIGA_BTN_* bits). */
-unsigned    plat_buttons(uint32_t frame);
+/* Input for the given frame: buttons held down (AMIGA_BTN_* bits) and how
+ * far the mouse moved since the last frame, in mouse counts. */
+typedef struct plat_input {
+    unsigned buttons;
+    int      mouse_dx, mouse_dy;
+} plat_input_t;
+void        plat_poll_input(uint32_t frame, plat_input_t *in);
 __attribute__((noreturn)) void plat_halt(void);
 
 #endif

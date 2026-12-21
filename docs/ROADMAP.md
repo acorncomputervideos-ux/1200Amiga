@@ -30,7 +30,7 @@
       Paula disk DMA (read, write, WORDSYNC), index pulse on CIA-B FLAG,
       /CHNG, write-protect, written tracks decoded back into the ADF.
       Kickstart 3.1 boots the AROS boot floppy to a shell
-- [x] 98 host unit checks, including a real 68k test program
+- [x] 121 host unit checks, including a real 68k test program
 
 Known shortcuts to revisit: blits finish instantly, the copper and display
 work a line at a time (no mid-line effects), CPU timing ignores chip-bus
@@ -40,13 +40,17 @@ contention, and Musashi's 68020 cycle counts are approximate.
 
 - [ ] H6 display: DE3 mixer + DesignWare HDMI, 720p50 (find out first whether
       the stock U-Boot already starts HDMI and leaves a framebuffer we can reuse)
-- [ ] Sprites (the mouse pointer), interlace, superhires
+- [x] Sprites: DMA with reuse down the screen, manual mode, attached pairs,
+      AGA 32/64-pixel widths, colour banks, playfield priority, BRDSPRT
+- [ ] Sprite collisions (CLXDAT reads "none"), SSCAN2, interlace, superhires
 - [ ] Display on core 1, fed line by line from core 0
 
 ## Milestone 4: input and storage
 
 - [ ] USB host (EHCI/OHCI) on core 3: HID keyboard, the THEA1200 mouse and gamepad
-- [ ] Amiga keyboard protocol via CIA-A serial port, mouse counters, joystick
+- [x] Mouse counters (JOY0DAT, JOYTEST), left/right buttons, port 2 fire;
+      scripted moves and clicks on the host build
+- [ ] Amiga keyboard protocol via CIA-A serial port; joystick directions
 - [ ] Floppy: DF1-DF3, ADF loading from USB storage, disk swapping from a menu,
       extended ADF/IPF for copy-protected games
 - [ ] Gayle IDE with HDF images; USB mass storage + FAT32 to read them

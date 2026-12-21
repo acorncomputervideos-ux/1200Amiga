@@ -7,14 +7,15 @@ the hardware with no Linux underneath: U-Boot loads it and it owns the machine.
 The aim is to use all four cores and avoid the stock firmware's Linux, SDL and
 32-bit Amiberry-Lite layers, so demanding AGA titles run at a steady 50 Hz.
 
-> **Status: milestone 2, plus floppies.** The 68EC020 (Musashi), copper,
-> blitter and an AGA bitplane renderer run real ROMs: **Kickstart 3.0
-> (39.106) and 3.1 (40.69) reach their "insert disk" animation, and boot
-> ADF floppy images** (read and write, real MFM tracks through Paula's
-> disk DMA). Kickstart 3.1 boots the AROS boot floppy to an AmigaDOS shell,
-> on the host and on the bare-metal image in QEMU. There is **no HDMI
-> output, sound or input yet**, so on THEA1200 itself you only see
-> serial-console output so far. See [docs/ROADMAP.md](docs/ROADMAP.md).
+> **Status: milestone 2, plus floppies, sprites and the mouse.** The
+> 68EC020 (Musashi), copper, blitter, an AGA bitplane renderer and the eight
+> hardware sprites run real ROMs: **Kickstart 3.0 (39.106) and 3.1 (40.69)
+> reach their "insert disk" animation, and boot ADF floppy images** (read
+> and write, real MFM tracks through Paula's disk DMA). Kickstart 3.1 boots
+> the AROS boot floppy to an AmigaDOS shell, and with scripted mouse moves
+> and clicks a game demo disk plays its first level on the host build.
+> There is **no HDMI output, sound or USB input yet**, so on THEA1200
+> itself you only see serial-console output so far. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ![AROS boot screen rendered by the emulator](docs/images/aros-boot.png)
 
@@ -55,6 +56,7 @@ Host options:
 | `-w`        | write changes back to the ADF (otherwise it is read-only on disk; the emulated disk stays writable) |
 | `-t secs`   | run for this many seconds of A1200 time (default 12, or 90 with a disk) |
 | `-f n`      | floppy speed multiplier (1 = real 300 rpm)                  |
+| `-m secs:dx,dy` | move the mouse dx,dy counts from that time on, 8 counts a frame (repeatable; 1 count is about 1 lores pixel) |
 | `-c secs`   | click the left mouse button at that time (repeatable; `20r` right button, `20j` joystick fire) |
 | `-e secs`   | with `-s`, also save a frame every `secs` seconds as `shot-<time>s.ppm` |
 

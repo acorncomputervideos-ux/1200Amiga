@@ -106,6 +106,7 @@ void amiga_run_line(amiga_t *a)
     cia_tick(&a->cia_b, e);
 
     disk_run_line(a);
+    sprite_dma_line(a);
     display_line(a);
     cia_tod_pulse(&a->cia_b);                 /* CIA-B TOD counts hsync */
 
@@ -137,4 +138,10 @@ uint16_t amiga_hpos(const amiga_t *a)
 int amiga_irq_level(const amiga_t *a)
 {
     return custom_irq_level(&a->custom);
+}
+
+void amiga_mouse_move(amiga_t *a, int dx, int dy)
+{
+    a->custom.joy0x = (uint8_t)(a->custom.joy0x + dx);
+    a->custom.joy0y = (uint8_t)(a->custom.joy0y + dy);
 }

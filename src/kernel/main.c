@@ -59,7 +59,12 @@ static uint64_t run_frames(amiga_t *a, int n, bool present)
 {
     uint64_t t0 = plat_ticks();
     for (int i = 0; i < n; i++) {
-        if (present) a->buttons = (uint8_t)plat_buttons(frame_no + 1);
+        if (present) {
+            plat_input_t in;
+            plat_poll_input(frame_no + 1, &in);
+            a->buttons = (uint8_t)in.buttons;
+            amiga_mouse_move(a, in.mouse_dx, in.mouse_dy);
+        }
         amiga_run_frame(a);
         if (present) plat_present(a->framebuffer, DISPLAY_W, DISPLAY_H, ++frame_no);
     }

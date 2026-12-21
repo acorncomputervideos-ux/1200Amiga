@@ -356,6 +356,101 @@ static void test_display(amiga_t *a)
     a->framebuffer = NULL;
 }
 
+/* Sprites: DMA with a two-line sprite, playfield priority, manual
+ * (register) mode with an attached pair; then the mouse and buttons. */
+static void test_sprites(amiga_t *a)
+{
+    static uint32_t fb[DISPLAY_W * DISPLAY_H];
+    memset(chip, 0, sizeof chip);
+    amiga_init(a, chip, rom, sizeof rom);
+    a->framebuffer = fb;
+    #define PIX(line, lores_x) fb[((line) - DISPLAY_Y0) * DISPLAY_W + ((lores_x) - DISPLAY_X0) * 2]
+
+    wreg(a, 0x180, 0x0000);                    /* COLOR00 black            */
+    wreg(a, 0x182, 0x0FFF);                    /* COLOR01 white            */
+    wreg(a, 0x1A2, 0x0F00);                    /* COLOR17 red              */
+    wreg(a, 0x1A4, 0x00F0);                    /* COLOR18 green            */
+    wreg(a, 0x1A6, 0x000F);                    /* COLOR19 blue             */
+    wreg(a, R_BPLCON0, 0x1200);
+    wptr(a, R_BPL1PTH, 0x6000);
+    wreg(a, R_DIWSTRT, 0x2C81); wreg(a, R_DIWSTOP, 0x2CC1);
+    wreg(a, R_DDFSTRT, 0x0038); wreg(a, R_DDFSTOP, 0x00D0);
+    /* Playfield colour 1 at lores $99-$A0 on line 65 (plane row 21). */
+    put16(0x6000 + 21 * 40 + 2, 0x00FF);
+
+    /* Sprite 0 at line 64, lores $90, two lines tall; the rest are empty. */
+    put16(0x7000, 0x4048); put16(0x7002, 0x4200);      /* POS, CTL          */
+    put16(0x7004, 0xA000); put16(0x7006, 0x6000);      /* colours 17,18,19  */
+    put16(0x7008, 0xFFFF); put16(0x700A, 0x0000);      /* 16 x colour 17    */
+    for (int i = 0; i < 8; i++) wptr(a, R_SPR0PTH + (uint32_t)i * 4, i ? 0x7100 : 0x7000);
+    wreg(a, R_BPLCON2, 0x0000);                /* playfield in front of all */
+    wreg(a, R_DMACON, 0x8000 | DMA_EN | DMA_BPL | DMA_SPR);
+    /* The copper isn't running, so reload the pointers for the 2nd frame. */
+    amiga_run_frame(a);
+    for (int i = 0; i < 8; i++) wptr(a, R_SPR0PTH + (uint32_t)i * 4, i ? 0x7100 : 0x7000);
+    wptr(a, R_BPL1PTH, 0x6000);
+    amiga_run_frame(a);
+
+    CHECK(PIX(64, 0x90) == 0xFF0000);          /* colour 17               */
+    CHECK(PIX(64, 0x91) == 0x00FF00);          /* colour 18               */
+    CHECK(PIX(64, 0x92) == 0x0000FF);          /* colour 19               */
+    CHECK(PIX(64, 0x93) == 0x000000);          /* transparent             */
+    CHECK(PIX(63, 0x90) == 0x000000);          /* above VSTART            */
+    CHECK(PIX(65, 0x90) == 0xFF0000 && PIX(65, 0x98) == 0xFF0000);
+    CHECK(PIX(65, 0x9A) == 0xFFFFFF);          /* BPLCON2=0: playfield wins */
+    CHECK(PIX(65, 0xA0) == 0xFFFFFF);
+    CHECK(PIX(66, 0x90) == 0x000000);          /* VSTOP                   */
+    CHECK(a->custom.spr[0].pt == 0x700C + 4);  /* fetched the end words    */
+
+    wreg(a, R_BPLCON2, 0x0024);                /* sprites in front        */
+    for (int i = 0; i < 8; i++) wptr(a, R_SPR0PTH + (uint32_t)i * 4, i ? 0x7100 : 0x7000);
+    wptr(a, R_BPL1PTH, 0x6000);
+    amiga_run_frame(a);
+    CHECK(PIX(65, 0x9A) == 0xFF0000);
+    CHECK(PIX(65, 0xA0) == 0xFFFFFF);          /* past the sprite         */
+
+    /* Manual mode: DMA off, the CPU writes the registers. Sprite 3 attached
+     * to sprite 2 gives a 4-bit colour: odd bits 2-3, even bits 0-1. */
+    wreg(a, R_DMACON, DMA_SPR);
+    amiga_run_frame(a);
+    wreg(a, 0x1B2, 0x0FF0);                    /* COLOR25 yellow          */
+    wreg(a, 0x1AA, 0x0F0F);                    /* COLOR21 magenta         */
+    wreg(a, R_SPR0POS + 16, 0x5050); wreg(a, R_SPR0POS + 18, 0x0000);
+    wreg(a, R_SPR0POS + 22, 0x0000); wreg(a, R_SPR0POS + 20, 0x8000);
+    wreg(a, R_SPR0POS + 24, 0x5050); wreg(a, R_SPR0POS + 26, 0x0080);   /* ATT */
+    wreg(a, R_SPR0POS + 30, 0x8000); wreg(a, R_SPR0POS + 28, 0x0000);
+    wptr(a, R_BPL1PTH, 0x6000);
+    amiga_run_frame(a);
+    CHECK(PIX(100, 0xA0) == 0xFFFF00);         /* (2 << 2 | 1) + 16 = 25  */
+    CHECK(PIX(100, 0xA1) == 0x000000);
+    wreg(a, R_SPR0POS + 26, 0x0000);           /* not attached: disarms   */
+    wptr(a, R_BPL1PTH, 0x6000);
+    amiga_run_frame(a);
+    CHECK(PIX(100, 0xA0) == 0xFF00FF);         /* sprite 2 alone: colour 21 */
+    wreg(a, R_SPR0POS + 18, 0x0000);           /* CTL disarms sprite 2 too */
+    wptr(a, R_BPL1PTH, 0x6000);
+    amiga_run_frame(a);
+    CHECK(PIX(100, 0xA0) == 0x000000);
+    #undef PIX
+    a->framebuffer = NULL;
+
+    /* Mouse counters wrap at 8 bits; JOYTEST sets bits 7-2. */
+    amiga_mouse_move(a, 5, -3);
+    CHECK(bus_read16(a, 0xDFF00A) == 0xFD05);
+    amiga_mouse_move(a, 300, 0);
+    CHECK((bus_read16(a, 0xDFF00A) & 0xFF) == (uint8_t)(5 + 300));
+    wreg(a, R_JOYTEST, 0x0000);
+    CHECK(bus_read16(a, 0xDFF00A) == 0x0101);
+    /* Buttons: left = CIA-A PA6 low, right = POTGOR bit 10 low. */
+    CHECK(bus_read8(a, 0xBFE001) & 0x40);
+    a->buttons = AMIGA_BTN_LMB | AMIGA_BTN_RMB;
+    CHECK(!(bus_read8(a, 0xBFE001) & 0x40));
+    CHECK(!(bus_read16(a, 0xDFF016) & 0x0400));
+    a->buttons = AMIGA_BTN_FIRE2;
+    CHECK(!(bus_read8(a, 0xBFE001) & 0x80) && (bus_read16(a, 0xDFF016) & 0x0400));
+    a->buttons = 0;
+}
+
 static uint8_t adf[ADF_SIZE];
 
 static void fill_track_pattern(uint8_t *data, int track, uint8_t salt)
@@ -472,6 +567,7 @@ int main(void)
     test_disk_dma(&a);
     test_blitter(&a);
     test_display(&a);
+    test_sprites(&a);
     test_cpu(&a);
     printf("%d/%d checks passed\n", total - failures, total);
     return failures ? EXIT_FAILURE : EXIT_SUCCESS;

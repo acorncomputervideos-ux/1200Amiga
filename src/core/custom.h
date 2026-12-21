@@ -73,11 +73,16 @@ struct amiga;
 #define R_BPLCON4  0x10C
 #define R_DIWHIGH  0x1E4
 #define R_FMODE    0x1FC
+#define R_CLXDAT   0x00E
+#define R_JOYTEST  0x036
+#define R_SPR0PTH  0x120      /* SPRxPTH/L: 0x120 + 4x                 */
+#define R_SPR0POS  0x140      /* SPRxPOS/CTL/DATA/DATB: 0x140 + 8x      */
 
 /* DMACON bits */
 #define DMA_BPL    (1u << 8)
 #define DMA_COP    (1u << 7)
 #define DMA_BLT    (1u << 6)
+#define DMA_SPR    (1u << 5)
 #define DMA_EN     (1u << 9)
 #define DMA_BZERO  (1u << 13)
 
@@ -89,6 +94,16 @@ typedef struct copper {
     uint8_t  state;           /* COP_RUN, COP_WAIT, COP_HALT            */
     uint8_t  resume_next_line;/* waited for the end of a line           */
 } copper_t;
+
+typedef struct sprite {
+    uint32_t pt;              /* SPRxPT, advanced by sprite DMA           */
+    uint16_t pos, ctl;        /* SPRxPOS / SPRxCTL                        */
+    uint16_t data[4], datb[4];/* up to 64 pixels (AGA FMODE)              */
+    uint16_t vstart, vstop;   /* lines                                    */
+    uint16_t hstart;          /* hires pixels from beam position 0        */
+    uint8_t  armed;           /* shown on lines while set                 */
+    uint8_t  dma;             /* DMA state: idle, waiting, drawing        */
+} sprite_t;
 
 typedef struct custom {
     uint16_t regs[0x100];     /* last value written, indexed by offset/2 */
@@ -102,6 +117,9 @@ typedef struct custom {
     uint32_t palette[256];    /* AGA palette, 0x00RRGGBB                */
     uint16_t diw_vstart, diw_vstop, diw_hstart, diw_hstop;
     uint8_t  diwhigh_valid;
+    sprite_t spr[8];
+    uint8_t  joy0x, joy0y;    /* mouse counters (JOY0DAT), port 1       */
+    uint8_t  joy1x, joy1y;    /* JOY1DAT, port 2                        */
 
     /* blitter */
     uint32_t bltpt[4];        /* A, B, C, D pointers                    */
@@ -129,5 +147,11 @@ void     copper_run_line(struct amiga *a);           /* at the start of each lin
 void     display_write_color(custom_t *c, unsigned reg, uint16_t v);
 void     display_update_diw(custom_t *c);
 void     display_line(struct amiga *a);               /* render the current line */
+/* sprite.c */
+void     sprite_write(struct amiga *a, uint32_t reg, uint16_t v);  /* $120-$17E */
+void     sprite_dma_line(struct amiga *a);            /* fetches for the current line */
+/* Draw armed sprites over row[xmin, xmax); pfm[x] has bit 0 set where
+ * playfield 1 is opaque, bit 1 where playfield 2 (or a single playfield) is. */
+void     sprite_render(struct amiga *a, uint32_t *row, const uint8_t *pfm, int xmin, int xmax);
 
 #endif

@@ -96,6 +96,8 @@ void amiga_run_frame(amiga_t *a);
 
 /* Horizontal beam position (colour clocks) right now, for VHPOSR. */
 uint16_t amiga_hpos(const amiga_t *a);
+/* Move the port 1 mouse (JOY0DAT counters wrap at 8 bits, as on hardware). */
+void amiga_mouse_move(amiga_t *a, int dx, int dy);
 
 /* Highest pending interrupt level (0-6) for the CPU's IPL pins. */
 int amiga_irq_level(const amiga_t *a);

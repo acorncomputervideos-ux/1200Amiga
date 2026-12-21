@@ -18,6 +18,7 @@ static size_t rom_len, ext_len;
 static const char *screenshot, *adf_path;
 static uint8_t *adf_data;
 static int save_adf, run_seconds, disk_speed = 1;
+static void usage(void) __attribute__((noreturn));
 static double every;                     /* -e: seconds between screenshots */
 
 /* -c: scripted button presses, each held for 10 frames (0.2 s). */
@@ -25,6 +26,12 @@ static double every;                     /* -e: seconds between screenshots */
 #define CLICK_FRAMES 10
 static struct { uint32_t frame; unsigned buttons; } clicks[MAX_CLICKS];
 static int nclicks;
+
+/* -m: scripted mouse moves, at most MOVE_STEP counts per frame on each axis. */
+#define MAX_MOVES 32
+#define MOVE_STEP 8
+static struct { uint32_t frame; int dx, dy; } moves[MAX_MOVES];
+static int nmoves;
 
 void plat_init(void) {}
 const char *plat_name(void) { return "Linux host"; }
@@ -69,13 +76,35 @@ void plat_present(const uint32_t *fb, int w, int h, uint32_t frame)
     save_ppm(path, fb, w, h);
 }
 
-unsigned plat_buttons(uint32_t frame)
+static int step(int *left)
 {
-    unsigned b = 0;
+    int s = *left > MOVE_STEP ? MOVE_STEP : *left < -MOVE_STEP ? -MOVE_STEP : *left;
+    *left -= s;
+    return s;
+}
+
+void plat_poll_input(uint32_t frame, plat_input_t *in)
+{
+    *in = (plat_input_t){0};
     for (int i = 0; i < nclicks; i++)
         if (frame >= clicks[i].frame && frame < clicks[i].frame + CLICK_FRAMES)
-            b |= clicks[i].buttons;
-    return b;
+            in->buttons |= clicks[i].buttons;
+    for (int i = 0; i < nmoves; i++)
+        if (frame >= moves[i].frame) {
+            in->mouse_dx += step(&moves[i].dx);
+            in->mouse_dy += step(&moves[i].dy);
+        }
+}
+
+static void add_move(const char *val)
+{
+    double t; int dx, dy;
+    if (sscanf(val, "%lf:%d,%d", &t, &dx, &dy) != 3 || t < 0) usage();
+    if (nmoves < MAX_MOVES) {
+        moves[nmoves].frame = (uint32_t)(t * 50 + 0.5) + 1;
+        moves[nmoves].dx = dx;
+        moves[nmoves++].dy = dy;
+    }
 }
 
 static void add_click(const char *val)
@@ -133,6 +162,8 @@ static void usage(void)
         "  -f N      spin the floppy N times faster than real\n"
         "  -c SECS   click the left mouse button at SECS seconds (repeatable;\n"
         "            SECSr for the right button, SECSj for joystick fire)\n"
+        "  -m SECS:DX,DY  move the mouse DX,DY counts from SECS seconds on,\n"
+        "            8 counts a frame (repeatable)\n"
         "  -e SECS   with -s, also save a frame every SECS seconds\n");
     exit(2);
 }
@@ -150,6 +181,7 @@ int main(int argc, char **argv)
         else if (!strcmp(opt, "-t")) run_seconds = atoi(val);
         else if (!strcmp(opt, "-f")) disk_speed = atoi(val) > 0 ? atoi(val) : 1;
         else if (!strcmp(opt, "-c")) add_click(val);
+        else if (!strcmp(opt, "-m")) add_move(val);
         else if (!strcmp(opt, "-e")) every = atof(val);
         else usage();
     }

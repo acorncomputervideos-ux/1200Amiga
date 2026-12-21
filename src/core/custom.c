@@ -8,6 +8,7 @@ void custom_reset(struct amiga *a)
     *c = (custom_t){0};
     c->lof = 0x8000;
     c->regs[R_BPLCON3 >> 1] = 0x0C00;         /* PF2OF = 3: playfield 2 at colour 8 */
+    c->regs[R_BPLCON4 >> 1] = 0x0011;         /* sprites use colours 16-31          */
     c->copper.state = 2;                      /* halted until DMA starts it         */
 }
 
@@ -26,8 +27,9 @@ uint16_t custom_read(struct amiga *a, uint32_t reg)
         return (uint16_t)(c->lof | ALICE_ID_PAL << 8 | ((c->vpos >> 8) & 7));
     case R_VHPOSR:                            /* H counts during the line */
         return (uint16_t)((c->vpos & 0xFF) << 8 | (amiga_hpos(a) & 0xFF));
-    case R_JOY0DAT:
-    case R_JOY1DAT: return 0;
+    case R_JOY0DAT: return (uint16_t)(c->joy0y << 8 | c->joy0x);
+    case R_JOY1DAT: return (uint16_t)(c->joy1y << 8 | c->joy1x);
+    case R_CLXDAT:  return 0x8000;            /* no collisions (not emulated) */
     case R_ADKCONR: return c->adkcon;
     case 0x01A:     return disk_read_bytr(a);     /* DSKBYTR */
     case R_POTGOR:                    /* bit 10: port 1 right button, low = pressed */
@@ -57,6 +59,7 @@ void custom_write(struct amiga *a, uint32_t reg, uint16_t v)
         return;
     }
     if (reg >= 0x180 && reg < 0x1C0) { display_write_color(c, reg, v); return; }
+    if (reg >= R_SPR0PTH && reg < 0x180) { sprite_write(a, reg, v); return; }
 
     switch (reg) {
     case R_DMACON:
@@ -96,6 +99,10 @@ void custom_write(struct amiga *a, uint32_t reg, uint16_t v)
     case R_INTREQ: c->intreq = setclr(c->intreq, v) & 0x3FFF; amiga_update_irq(a); break;
     case R_ADKCON: c->adkcon = setclr(c->adkcon, v); break;
     case R_VPOSW:  c->lof = v & 0x8000; break;
+    case R_JOYTEST:                           /* sets bits 7-2 of all four counters */
+        c->joy0y = c->joy1y = (uint8_t)((c->joy0y & 3) | ((v >> 8) & 0xFC));
+        c->joy0x = c->joy1x = (uint8_t)((c->joy0x & 3) | (v & 0xFC));
+        break;
     default: break;
     }
 }

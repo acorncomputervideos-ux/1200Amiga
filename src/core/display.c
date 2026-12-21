@@ -8,10 +8,13 @@
  * Supported: 1-8 planes, lores/hires (superhires drawn as hires), EHB,
  * HAM6/HAM8, dual playfield, playfield scroll, BPLCON4 XOR, the AGA
  * 24-bit palette with banks, and FMODE fetch widths.
- * Not yet: sprites, collisions, genlock, mid-line changes.
+ * Sprites are drawn over the result by sprite.c.
+ * Not yet: collisions, genlock, mid-line changes.
  */
 #include "amiga.h"
 #include "custom.h"
+
+#include <string.h>
 
 static inline uint32_t rgb12_to_24(uint16_t v, uint32_t old, int loct)
 {
@@ -52,22 +55,14 @@ static uint16_t rd(amiga_t *a, uint32_t p)
 
 #define MAX_WORDS 64                  /* per plane per line                  */
 
-void display_line(amiga_t *a)
+/* Fetch this line's bitplanes and, if row is set, draw them into it,
+ * marking opaque pixels in pfm. */
+static void bitplanes(amiga_t *a, uint32_t *row, uint8_t *pfm, int planes, int hmin, int hmax)
 {
     custom_t *c = &a->custom;
-    int y = (int)c->vpos - DISPLAY_Y0;
-    uint32_t *row = (a->framebuffer && y >= 0 && y < DISPLAY_H) ? a->framebuffer + y * DISPLAY_W : 0;
-
     uint16_t con0 = c->regs[R_BPLCON0 >> 1];
-    int planes = ((con0 >> 12) & 7) | ((con0 & 0x10) ? 8 : 0);
-    if (planes > 8) planes = 8;
     int hires = (con0 & 0x8000) || (con0 & 0x40);
-    int in_v = c->vpos >= c->diw_vstart && c->vpos < c->diw_vstop;
-    int dma = (c->dmacon & DMA_EN) && (c->dmacon & DMA_BPL) && in_v && planes;
-
     uint32_t border = c->palette[0];
-    if (row) for (int x = 0; x < DISPLAY_W; x++) row[x] = border;
-    if (!dma) return;
 
     /* How many words each plane fetches this line. */
     unsigned fmode = c->regs[R_FMODE >> 1] & 3;
@@ -98,7 +93,6 @@ void display_line(amiga_t *a)
 
     int npix = (int)words * 16;
     int x0 = (first - DISPLAY_X0) * 2;                  /* in output pixels */
-    int hmin = ((int)c->diw_hstart - DISPLAY_X0) * 2, hmax = ((int)c->diw_hstop - DISPLAY_X0) * 2;
     uint32_t ham_color = border;
 
     for (int i = 0; i < npix; i++) {
@@ -109,6 +103,7 @@ void display_line(amiga_t *a)
             idx |= (unsigned)((data[p][s >> 4] >> (15 - (s & 15))) & 1) << p;
         }
         uint32_t color;
+        uint8_t opaque = idx ? 2 : 0;                   /* single playfield: PF2P */
         if (ham) {
             unsigned ctl, val;
             if (planes == 8) { ctl = idx >> 6; val = idx & 0x3F; }
@@ -136,6 +131,7 @@ void display_line(amiga_t *a)
                 if (p & 1) pf2 |= bit << (p >> 1); else pf1 |= bit << (p >> 1);
             }
             int pf2_first = (c->regs[R_BPLCON2 >> 1] & 0x40) != 0;
+            opaque = (uint8_t)((pf1 ? 1 : 0) | (pf2 ? 2 : 0));
             if (pf2 && (pf2_first || !pf1)) color = c->palette[(pf2 + pf2_offset) & 0xFF];
             else color = c->palette[pf1];
         } else if (ehb && (idx & 0x20)) {
@@ -146,7 +142,40 @@ void display_line(amiga_t *a)
         }
         for (int k = 0; k < px_w; k++) {
             int x = x0 + i * px_w + k;
-            if (x >= hmin && x < hmax && x >= 0 && x < DISPLAY_W) row[x] = color;
+            if (x >= hmin && x < hmax && x >= 0 && x < DISPLAY_W) {
+                row[x] = color;
+                if (pfm) pfm[x] = opaque;
+            }
         }
     }
+}
+
+void display_line(amiga_t *a)
+{
+    custom_t *c = &a->custom;
+    int y = (int)c->vpos - DISPLAY_Y0;
+    uint32_t *row = (a->framebuffer && y >= 0 && y < DISPLAY_H) ? a->framebuffer + y * DISPLAY_W : 0;
+
+    uint16_t con0 = c->regs[R_BPLCON0 >> 1];
+    int planes = ((con0 >> 12) & 7) | ((con0 & 0x10) ? 8 : 0);
+    if (planes > 8) planes = 8;
+    int in_v = c->vpos >= c->diw_vstart && c->vpos < c->diw_vstop;
+    int dma = (c->dmacon & DMA_EN) && (c->dmacon & DMA_BPL) && in_v && planes;
+    int hmin = ((int)c->diw_hstart - DISPLAY_X0) * 2, hmax = ((int)c->diw_hstop - DISPLAY_X0) * 2;
+
+    /* pfm (which playfields are opaque) is only needed under sprites. */
+    static uint8_t pfm_buf[DISPLAY_W];
+    int sprites = 0;
+    for (int i = 0; i < 8; i++) sprites |= c->spr[i].armed;
+    uint8_t *pfm = row && sprites ? pfm_buf : 0;
+    if (row) {
+        uint32_t border = c->palette[0];
+        for (int x = 0; x < DISPLAY_W; x++) row[x] = border;
+        if (pfm) memset(pfm, 0, sizeof pfm_buf);
+    }
+    if (dma) bitplanes(a, row, pfm, planes, hmin, hmax);
+    if (!pfm) return;
+    /* Sprites show inside the display window, or everywhere with BRDSPRT. */
+    int brdsprt = (c->regs[R_BPLCON3 >> 1] & 2) && (con0 & 1);
+    if (in_v || brdsprt) sprite_render(a, row, pfm, hmin, hmax);
 }

@@ -25,6 +25,7 @@
 |  floppy.c   DF0 mechanics     |                               |
 |  mfm.c      AmigaDOS tracks   |                               |
 |  disk.c     Paula disk DMA    |                               |
+|  sprite.c   sprites           |                               |
 |  rom.c      Kickstart checks  |                               |
 +-------------------------------+------------------------------+
 ```
@@ -46,6 +47,16 @@ is given, so every piece of chipset behaviour can be unit-tested on a PC
 | Gayle       | ID `$D0` at `$DE1000`; IDE at `$DA0000`                    |
 | Timing      | 313 lines x 227 colour clocks, E clock = CPU / 20          |
 | Floppy      | DF0, 3.5" DD, 80 cylinders x 2 heads, from an ADF         |
+
+## Input
+
+Each frame the platform reports the buttons held down and how far the
+mouse moved (`plat_poll_input`). The core adds the movement to the 8-bit
+JOY0DAT counters, which wrap exactly as the hardware's do, so the OS and
+games that read the counters directly both work. The left button and the
+port 2 fire button are CIA-A PA6 and PA7 (active low); the right button
+is POTGOR bit 10. On the host build, `-m` and `-c` script them; on
+THEA1200 they will come from the USB mouse and gamepad.
 
 ## Floppy
 
@@ -73,7 +84,9 @@ Everything currently runs on core 0, one raster line at a time:
 3. CIA timers advance by the E-clock ticks of that line.
 4. Disk DMA moves the words that pass under the head in that line (about
    two at 300 rpm), and the index pulse sets CIA-B FLAG once a revolution.
-5. The display renders the line into the framebuffer.
+5. Sprite DMA fetches control words or a line of data for each of the
+   eight sprites, then the display renders the line's bitplanes into the
+   framebuffer and draws the armed sprites over them by priority.
 6. VERTB, CIA interrupts and the TOD clocks are updated.
 
 ## Planned use of the four Cortex-A53 cores
