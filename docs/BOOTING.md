@@ -42,7 +42,8 @@ stick, then:
 => go 0x40080000
 ```
 
-`booti 0x40080000 - ${fdtcontroladdr}` also works: the image has an arm64 Image header.
+Use `go`. The image also has an arm64 Image header for `booti`, but the stock
+U-Boot is Allwinner's 2014.07 build, which may not have that command.
 
 The addresses are fixed for now:
 
@@ -98,14 +99,33 @@ There is no HDMI output yet.
 
 Then power-cycle the machine.
 
+## What the stock U-Boot does
+
+From the community's boot log
+([thea1200_dump](https://github.com/DIYTechnologist/thea1200_dump)):
+
+* It is `U-Boot 2014.07 ... Allwinner Tech`, not mainline.
+* It boots only from NAND (`bootcmd=run setargs_nand boot_normal`); it never
+  looks at USB storage or an SD card by itself.
+* It has no environment partition (`fail to find part named env`,
+  `Using default environment`), so `saveenv` has nowhere to save to. A
+  permanent "boot from USB if present" would mean changing the bootloader
+  in NAND itself, which this project does not do.
+* The H6's boot ROM cannot boot from a USB stick either, so there is no
+  "bootable USB stick" for this machine. Without the serial console, the
+  only stick-based route would be a soft-mod through the stock firmware
+  (as Pandory500 is on the A500 Mini), handing over with Linux's `kexec`.
+  None is public for THEA1200 yet.
+
 ## Not yet checked on real hardware
 
 The image has been tested in QEMU only. These assumptions still need checking
 on a real THEA1200:
 
-* U-Boot enters at EL2 with UART0 already set up at `0x05000000`
-  (true of mainline U-Boot on the H6).
-* Whether the stock U-Boot was built with USB and FAT support (`help usb`).
+* That the vendor U-Boot leaves UART0 set up at `0x05000000` and the image
+  copes with the exception level it is entered at (EL2 or EL1).
+* Whether the stock U-Boot has USB and FAT commands (`help usb`); the dump
+  project uses `usb storage`, so USB at least is there.
 * That nothing above `0x40000000` + 128 MB is reserved by the vendor ATF.
 
 If you try it, please report the console output.
