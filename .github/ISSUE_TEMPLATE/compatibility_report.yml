@@ -1,0 +1,63 @@
+name: Compatibility report
+description: Report whether a game, demo or program runs
+title: "[COMPAT] "
+labels: ["compatibility"]
+body:
+  - type: input
+    id: software
+    attributes:
+      label: Game / demo / program
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Pi4000 version
+      description: Image name or commit.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Configuration (.uae), Kickstart, floppy or WHDLoad (version), AGA/RTG.
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: Result
+      options:
+        - Runs perfectly
+        - Runs with small glitches
+        - Playable, but clear glitches
+        - Does not run
+        - Crash / reset
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: Picture, sound, input, timing, stability, speed.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How it was started
+      description: Floppy, WHDLoad slave, settings.
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Photos, video, logs.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Confirmation
+      options:
+        - label: Tested on real hardware.
+          required: true
+        - label: Version (image or commit) given.
+          required: true

@@ -1,0 +1,83 @@
+name: Bug report
+description: Report a reproducible bug in Pi4000
+title: "[BUG] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for the report! Please describe it precisely enough that the bug can be reproduced on real hardware.
+  - type: input
+    id: version
+    attributes:
+      label: Pi4000 version
+      description: Image name or commit, e.g. Pi4000v1.28 or c15fe9a.
+    validations:
+      required: true
+  - type: input
+    id: hardware
+    attributes:
+      label: Hardware
+      description: Pi model, SD card, monitor/TV, connected USB devices.
+      placeholder: Raspberry Pi 400, USB mouse, Dell monitor 1280x1024
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Configuration
+      description: The .uae used (A4000.uae or your own) and the Kickstart.
+      placeholder: A4000.uae with kick31.rom
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Start …
+        2. Press F12 …
+        3. …
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual
+    validations:
+      required: true
+  - type: dropdown
+    id: frequency
+    attributes:
+      label: How often?
+      options:
+        - Every time
+        - Often
+        - Sometimes
+        - Once
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Photos / video / logs
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before sending
+      options:
+        - label: Tested on real hardware.
+        - label: Checked whether the problem already exists as an issue.
+        - label: Version (image or commit) given.

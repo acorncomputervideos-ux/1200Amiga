@@ -1,0 +1,69 @@
+name: USB controller / input
+description: Report how a controller, keyboard or mouse behaves
+title: "[USB] "
+labels: ["usb", "input"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        USB behaviour depends a lot on the device. Please name the exact device and what works and what does not.
+  - type: input
+    id: version
+    attributes:
+      label: Pi4000 version
+      description: Image name or commit.
+    validations:
+      required: true
+  - type: input
+    id: controller
+    attributes:
+      label: Device
+      placeholder: Nintendo Switch Pro Controller / USB pad / keyboard model
+    validations:
+      required: true
+  - type: input
+    id: vidpid
+    attributes:
+      label: USB-VID:PID
+      description: If known, e.g. 057E:2009.
+      placeholder: 057E:2009
+  - type: dropdown
+    id: connection
+    attributes:
+      label: Connection
+      options:
+        - Directly by USB
+        - Through a USB hub
+        - Wireless receiver
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: working
+    attributes:
+      label: What works?
+      placeholder: D-pad, analog stick, fire 1, fire 2, keyboard, mouse …
+    validations:
+      required: true
+  - type: textarea
+    id: broken
+    attributes:
+      label: What does not work?
+      placeholder: All buttons are fire 1, second button missing, buttons repeat …
+    validations:
+      required: true
+  - type: textarea
+    id: mapping
+    attributes:
+      label: Observed mapping
+      placeholder: |
+        Button A -> fire 1
+        Button B -> fire 2
+        D-pad -> joystick
+  - type: checkboxes
+    id: test
+    attributes:
+      label: Confirmation
+      options:
+        - label: Tested on a real Raspberry Pi.
+          required: true

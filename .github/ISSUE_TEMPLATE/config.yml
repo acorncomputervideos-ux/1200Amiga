@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions and discussion
+    url: https://github.com/simplemusic-repo/Pi4000/discussions
+    about: For setup questions, ideas and general discussion that are not a reproducible bug report.

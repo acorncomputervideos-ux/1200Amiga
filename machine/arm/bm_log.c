@@ -1,0 +1,475 @@
+/* bm_log.c — Pi4000: keyboard timing log on the card (amiga/sys/log.txt).
+ *
+ * Diagnosis for "the menu sticks / keys get lost". Every core drops small
+ * binary events into a lock-free ring (bm_log_ev); core 2 turns them into
+ * text once a second, adds that second's worst timings, and every 5 s
+ * rewrites amiga/sys/log.txt with everything since boot. Off unless the file
+ * exists: create an empty amiga/sys/log.txt on the card to switch it on.
+ *
+ * Times are ms since boot, with three decimals.
+ */
+#include <stdint.h>
+#include <string.h>
+#include <support.h>
+#include <tlsf.h>
+#include "bm_fat.h"
+#include "bm_version.h"
+#include "aga_glue.h"
+
+/* 1 while WLAN is being tested (v1.28): amiga/sys/log.txt is written on
+   every start without making the file first. 0 for the release. */
+#ifndef BM_LOG_AUTO
+#define BM_LOG_AUTO 0
+#endif
+
+#define EV_N     4096u               /* power of two */
+#define TXT_CAP  (1024u * 1024u)     /* the file holds at most this much (v0.53: per-second core figures) */
+
+struct ev { uint32_t seq; uint32_t t; uint8_t type, code; uint16_t aux; uint32_t val; };
+static struct ev ring[EV_N];
+static volatile uint32_t ev_wr;      /* next free slot (fetch_add) */
+static uint32_t ev_rd;               /* core 2 only */
+static volatile uint32_t ev_lost;
+
+/* per-second worst values, set by the cores, taken (and reset) by core 2 */
+volatile uint32_t bm_iv_usb_loop_us, bm_iv_vcia_gap_us, bm_iv_frame_gap_us, bm_iv_frames, bm_iv_mouse_reports;
+volatile uint32_t bm_iv_skipped_total, bm_iv_behind_max_us, bm_iv_behind_end_us;   /* Pi4000: chipset core, frame skip */
+volatile uint32_t bm_iv_aud[31];   /* Pi4000: sound counters (aga_audio_logcounts) */
+volatile uint32_t bm_iv_busy_us, bm_iv_cyc_us, bm_iv_lock_us, bm_iv_perf[8], bm_iv_cpu_acc, bm_iv_busy_max_us;   /* Pi4000: chipset core work per frame, core counters */
+
+static inline uint64_t cnt(void) { uint64_t t; __asm__ volatile("mrs %0, CNTVCT_EL0" : "=r"(t)); return t; }
+static inline uint64_t frq(void) { uint64_t f; __asm__ volatile("mrs %0, CNTFRQ_EL0" : "=r"(f)); return f; }
+static uint64_t t0;
+
+static uint32_t now_us(void)
+{
+    uint64_t t = cnt();
+    if (!t0) t0 = t;                 /* first event: close to boot */
+    return (uint32_t)((t - t0) * 1000000u / frq());
+}
+
+/* type: 1 USB key change, 2 menu/Amiga took the code, 3 menu repeat step,
+         4 keyboard report, 5 menu opened/closed */
+/* 1 only while amiga/sys/log.txt exists: without the file nothing is
+   collected, nothing is made, nothing is written */
+static volatile int log_on;
+void bm_log_ev(int type, int code, int aux, uint32_t val)
+{
+    if (!log_on) return;
+    uint32_t i = __atomic_load_n(&ev_wr, __ATOMIC_ACQUIRE);
+    do {    /* claim a slot only if there is room: no gaps for core 2 to wait on */
+        if (i - __atomic_load_n(&ev_rd, __ATOMIC_ACQUIRE) >= EV_N) { ev_lost++; return; }
+    } while (!__atomic_compare_exchange_n(&ev_wr, &i, i + 1u, 1, __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE));
+    struct ev *e = &ring[i & (EV_N - 1u)];
+    e->t = now_us(); e->type = (uint8_t)type; e->code = (uint8_t)code;
+    e->aux = (uint16_t)aux; e->val = val;
+    __atomic_store_n(&e->seq, i + 1u, __ATOMIC_RELEASE);
+}
+
+static char *txt;
+static uint32_t txt_len;
+static int full;
+
+static void put(const char *s)
+{
+    uint32_t n = (uint32_t)strlen(s);
+    if (full || !txt) return;
+    if (txt_len + n + 40u > TXT_CAP) {
+        const char *m = "--- Protokoll voll ---\r\n";
+        memcpy(txt + txt_len, m, strlen(m)); txt_len += (uint32_t)strlen(m);
+        full = 1;
+        return;
+    }
+    memcpy(txt + txt_len, s, n); txt_len += n;
+}
+
+static char *num(char *p, uint32_t v, int w)
+{
+    char b[12]; int n = 0;
+    do { b[n++] = (char)('0' + v % 10u); v /= 10u; } while (v);
+    while (n < w) b[n++] = '0';
+    while (n) *p++ = b[--n];
+    return p;
+}
+
+static char *stamp(char *p, uint32_t us)
+{
+    uint32_t ms = us / 1000u;
+    char b[12]; int n = 0; uint32_t s = ms / 1000u;
+    do { b[n++] = (char)('0' + s % 10u); s /= 10u; } while (s);
+    for (int i = n; i < 5; i++) *p++ = ' ';
+    while (n) *p++ = b[--n];
+    *p++ = '.';
+    p = num(p, ms % 1000u, 3);
+    *p++ = ' ';
+    return p;
+}
+
+static const char *key_name(int c)
+{
+    switch (c & 0x7f) {
+    case 0x4C: return "HOCH";
+    case 0x4D: return "RUNTER";
+    case 0x4E: return "RECHTS";
+    case 0x4F: return "LINKS";
+    case 0x44: return "RETURN";
+    case 0x43: return "ENTER";
+    case 0x45: return "ESC";
+    case 0x40: return "LEER";
+    case 0x41: return "BACKSP";
+    case 0x7e: return "F12";
+    case 0x7f: return "F11";
+    case 0x63: return "STRG";
+    case 0x60: return "SHIFT";
+    default:   return 0;
+    }
+}
+
+static char *key(char *p, int c)
+{
+    const char *n = key_name(c);
+    static const char hex[] = "0123456789ABCDEF";
+    if (n) { while (*n) *p++ = *n++; }
+    else { *p++ = '$'; *p++ = hex[(c >> 4) & 7]; *p++ = hex[c & 15]; }
+    return p;
+}
+
+static char *lstr(char *p, const char *s) { while (*s) *p++ = *s++; return p; }
+
+static void drain(void)
+{
+    char l[160];
+    for (;;) {
+        struct ev *e = &ring[ev_rd & (EV_N - 1u)];
+        if (__atomic_load_n(&e->seq, __ATOMIC_ACQUIRE) != ev_rd + 1u) break;
+        struct ev c = *e;
+        __atomic_store_n(&ev_rd, ev_rd + 1u, __ATOMIC_RELEASE);
+        char *p = stamp(l, c.t);
+        switch (c.type) {
+        case 1:
+            p = lstr(p, "USB    "); p = key(p, c.code);
+            p = lstr(p, c.aux ? " los" : " gedrueckt");
+            break;
+        case 2:
+            p = lstr(p, c.aux == 2 ? "VERWORFEN (Amiga noch nicht bereit) " : c.aux ? "MENUE  " : "AMIGA  "); p = key(p, c.code & 0x7f);
+            p = lstr(p, (c.code & 0x80) ? " los" : " gedrueckt");
+            p = lstr(p, "  (nach "); p = num(p, c.val / 1000u, 1); *p++ = '.'; p = num(p, c.val % 1000u / 100u, 1);
+            p = lstr(p, " ms)");
+            break;
+        case 3:
+            p = lstr(p, "MENUE  Wiederholung "); p = key(p, c.code);
+            break;
+        case 4: {
+            static const char hex[] = "0123456789ABCDEF";
+            p = lstr(p, "USB    Bericht, Tasten:");
+            for (int i = 0; i < 4; i++) {
+                uint8_t k = (uint8_t)(c.val >> (24 - 8 * i));
+                if (!k) continue;
+                *p++ = ' '; *p++ = hex[k >> 4]; *p++ = hex[k & 15];
+            }
+            if (!c.val) p = lstr(p, " keine");
+            break;
+        }
+        case 5:
+            p = lstr(p, c.aux ? "MENUE  offen" : "MENUE  zu");
+            break;
+        case 6: {   /* keyboard watchdog: endpoint state, what was done */
+            static const char hex[] = "0123456789ABCDEF";
+            p = lstr(p, "USB    Tastatur 1,5 s stumm! Zustand ");
+            *p++ = hex[(c.code >> 4) & 15]; *p++ = hex[c.code & 15];
+            p = lstr(p, " Kanal ");
+            uint32_t ch = c.val >> 24;
+            if (ch == 255) p = lstr(p, "-"); else p = num(p, ch, 1);
+            p = lstr(p, " hcint ");
+            for (int i = 20; i >= 0; i -= 4) *p++ = hex[(c.val >> i) & 15];
+            p = lstr(p, (c.aux & 3) == 3 ? " -> haengender Kanal angehalten" : (c.aux & 3) ? " -> neu angestossen" :
+                       (c.aux & 4) ? " -> neu angefordert" : " -> nichts gefunden");
+            break;
+        }
+        case 7: {
+            static const char hex[] = "0123456789ABCDEF";
+            p = lstr(p, "USB    unbehandelte Halts bisher "); p = num(p, c.code, 1);
+            p = lstr(p, ", letzter hcint ");
+            for (int i = 28; i >= 0; i -= 4) *p++ = hex[(c.val >> i) & 15];
+            break;
+        }
+        case 8:
+            p = lstr(p, c.aux ? "START  Amiga bereit, Tastatur frei" : "START  Amiga nach 20 s nicht bereit, Tastatur trotzdem frei");
+            break;
+        case 9: {
+            static const char *const st[] = { "?", "Kickstart laeuft", "Kickstart hat die Laufwerke angemeldet: ",
+                                              "AmigaOS liest vom ersten Laufwerk", "Start fertig (3 s ohne Laufwerkszugriff)" };
+            p = lstr(p, "START  "); p = lstr(p, st[c.code < 5 ? c.code : 0]);
+            if (c.code == 2) p = num(p, c.val, 1);
+            break;
+        }
+        case 10: {   /* Pi4000: what a Bluetooth controller holds, as the Amiga gets it */
+            static const char *const dn[4] = { " links", " rechts", " hoch", " runter" };
+            p = lstr(p, "BT     Richtung");
+            int any = 0;
+            for (int i = 0; i < 4; i++) if (c.aux & (1 << i)) { p = lstr(p, dn[i]); any = 1; }
+            if (!any) p = lstr(p, " -");
+            p = lstr(p, ", Tasten");
+            any = 0;
+            for (int i = 0; i < 13; i++) if (c.val & (1u << i)) { *p++ = ' '; p = num(p, (uint32_t)i + 1u, 1); any = 1; }
+            if (!any) p = lstr(p, " -");
+            break;
+        }
+        default:
+            p = lstr(p, "?");
+        }
+        *p++ = '\r'; *p++ = '\n'; *p = 0;
+        put(l);
+    }
+}
+
+static void second_line(void)
+{
+    static char l[1400]; char *p;
+    uint32_t u = __atomic_exchange_n(&bm_iv_usb_loop_us, 0u, __ATOMIC_ACQ_REL);
+    uint32_t c = __atomic_exchange_n(&bm_iv_vcia_gap_us, 0u, __ATOMIC_ACQ_REL);
+    uint32_t g = __atomic_exchange_n(&bm_iv_frame_gap_us, 0u, __ATOMIC_ACQ_REL);
+    uint32_t fr = __atomic_exchange_n(&bm_iv_frames, 0u, __ATOMIC_ACQ_REL);
+    uint32_t mr = __atomic_exchange_n(&bm_iv_mouse_reports, 0u, __ATOMIC_ACQ_REL);
+    p = stamp(l, now_us());
+    p = lstr(p, "-- Sekunde: Bilder "); p = num(p, fr, 1);
+    {   static uint32_t sk_was;
+        uint32_t sk = bm_iv_skipped_total, bh = __atomic_exchange_n(&bm_iv_behind_max_us, 0u, __ATOMIC_ACQ_REL);
+        p = lstr(p, " (ausgelassen "); p = num(p, sk - sk_was, 1);
+        uint32_t be = __atomic_exchange_n(&bm_iv_behind_end_us, 0u, __ATOMIC_ACQ_REL);
+        p = lstr(p, ", Rueckstand bis "); p = num(p, bh / 100u / 10u, 1); *p++ = ',';
+        p = num(p, bh / 100u % 10u, 1); p = lstr(p, " ms, am Bildende bis ");
+        p = num(p, be / 100u / 10u, 1); *p++ = ','; p = num(p, be / 100u % 10u, 1); p = lstr(p, " ms)");
+        sk_was = sk; }
+    p = lstr(p, ", Bildluecke "); p = num(p, g / 1000u, 1);
+    p = lstr(p, " ms, USB-Runde "); p = num(p, u / 1000u, 1);
+    p = lstr(p, " ms, Tastenabholung-Pause "); p = num(p, c / 1000u, 1);
+    p = lstr(p, " ms, Maus-Meldungen "); p = num(p, mr, 1);
+    if (ev_lost) { p = lstr(p, ", verloren "); p = num(p, ev_lost, 1); }
+    {   /* v1.16: HDMI picture flips not taken, HDMI sound dropouts (resyncs) this second */
+        extern uint32_t aga_video_flip_drops(void), aga_hdmi_audio_resyncs(void);
+        static uint32_t fd_was, ar_was;
+        uint32_t fd = aga_video_flip_drops(), ar = aga_hdmi_audio_resyncs();
+        if (fd != fd_was) { p = lstr(p, ", Bildwechsel verworfen "); p = num(p, fd - fd_was, 1); }
+        if (ar != ar_was) { p = lstr(p, ", HDMI-Ton-Aussetzer "); p = num(p, ar - ar_was, 1); }
+        fd_was = fd; ar_was = ar;
+    }
+    {   /* Pi4000: Bluetooth controllers - reports this second, bytes lost so far */
+        extern void bm_bt_logcounts(uint32_t out[4]);
+        uint32_t b[4];
+        bm_bt_logcounts(b);
+        if (b[0] || b[2] || b[3]) {
+            p = lstr(p, ", BT-Berichte "); p = num(p, b[0], 1);
+            p = lstr(p, " (Wechsel "); p = num(p, b[1], 1);
+            p = lstr(p, "), BT-Ueberlaeufe bisher "); p = num(p, b[2], 1);
+            p = lstr(p, ", Puffer voll bisher "); p = num(p, b[3], 1);
+        }
+    }
+    char *first_end = p;   /* the rest only every 10 s: the file holds an hour, not two minutes */
+    {   /* Pi4000: what the chipset core (core 3) did per picture, and the core's counters */
+        uint32_t bu = __atomic_exchange_n(&bm_iv_busy_us, 0u, __ATOMIC_ACQ_REL);
+        uint32_t bx = __atomic_exchange_n(&bm_iv_busy_max_us, 0u, __ATOMIC_ACQ_REL);
+        uint32_t cy = __atomic_exchange_n(&bm_iv_cyc_us, 0u, __ATOMIC_ACQ_REL);
+        uint32_t lk = __atomic_exchange_n(&bm_iv_lock_us, 0u, __ATOMIC_ACQ_REL);
+        static uint32_t pf_was[8], ca_was;
+        uint32_t pf[8], dl[8], d = fr ? fr : 1, ca = bm_iv_cpu_acc;
+        for (int i = 0; i < 8; i++) { pf[i] = bm_iv_perf[i]; dl[i] = pf[i] - pf_was[i]; pf_was[i] = pf[i]; }
+        #define MS1(v) do { p = num(p, (v) / 1000u, 1); *p++ = ','; p = num(p, (v) / 100u % 10u, 1); } while (0)
+        p = lstr(p, "\r\n          Kern 3 je Bild: Arbeit "); MS1(bu / d);
+        p = lstr(p, " ms (schlimmstes "); MS1(bx);
+        (void)cy;   /* only measured in probe builds */
+        p = lstr(p, " ms), davon Warten auf CPU "); MS1(lk / d);
+        p = lstr(p, " ms\r\n          je Sekunde: Zeilen gezeichnet "); p = num(p, dl[5], 1);
+        p = lstr(p, ", mit Sprites "); p = num(p, dl[6], 1);
+        p = lstr(p, ", langsame Abschnitte "); p = num(p, dl[2], 1);
+        p = lstr(p, ", Kollisionszeilen "); p = num(p, dl[3], 1);
+        p = lstr(p, ", CLXDAT gelesen "); p = num(p, dl[1], 1);
+        p = lstr(p, ", Copper-Schreibzugriffe "); p = num(p, dl[4], 1);
+        p = lstr(p, ", Blits "); p = num(p, dl[7], 1);
+        p = lstr(p, " mit "); p = num(p, dl[0], 1);
+        p = lstr(p, " Woertern, CPU-Zugriffe auf Chip-RAM/Register "); p = num(p, ca - ca_was, 1); ca_was = ca;
+        #undef MS1
+    }
+    {   /* Pi4000: sound - what the music player asks of Paula, and the clocks it runs on */
+        extern uint32_t aga_diag_ctr[];
+        extern void frf_vcia_peek(uint32_t out[9]) __attribute__((weak));
+        extern volatile uint32_t frf_vcia_uf[4] __attribute__((weak));
+        static uint32_t au_was[17], irq_was[7], uf_was[4];
+        uint32_t au[31], ci[9] = { 0 }, uf[4] = { 0 };
+        for (int i = 0; i < 31; i++) au[i] = bm_iv_aud[i];
+        if (frf_vcia_peek) frf_vcia_peek(ci);
+        if (frf_vcia_uf) for (int i = 0; i < 4; i++) uf[i] = frf_vcia_uf[i];
+        static const char *const tn[4] = { "Starts ", ", Sample-Enden ", ", Lautstaerke-Schreibzugriffe ", ", DMA aus " };
+        p = lstr(p, "\r\n          Ton je Sekunde (Kanal 0/1/2/3): ");
+        for (int k = 0; k < 4; k++) {
+            p = lstr(p, tn[k]);
+            for (int n = 0; n < 4; n++) { if (n) *p++ = '/'; p = num(p, au[k * 4 + n] - au_was[k * 4 + n], 1); }
+        }
+        p = lstr(p, ", Audio-Anforderungen "); p = num(p, au[16] - au_was[16], 1);
+        for (int i = 0; i < 17; i++) au_was[i] = au[i];
+        p = lstr(p, "\r\n          jetzt: Perioden ");
+        for (int n = 0; n < 4; n++) { if (n) *p++ = '/'; p = num(p, au[19 + n], 1); }
+        p = lstr(p, ", Laengen ");
+        for (int n = 0; n < 4; n++) { if (n) *p++ = '/'; p = num(p, au[27 + n], 1); }
+        p = lstr(p, ", Lautstaerken ");
+        for (int n = 0; n < 4; n++) { if (n) *p++ = '/'; p = num(p, au[23 + n], 1); }
+        p = lstr(p, ", ADKCON "); p = num(p, au[17], 1);
+        p = lstr(p, ", INTENA "); p = num(p, au[18], 1);
+        p = lstr(p, ", Tonfilter "); p = lstr(p, (ci[8] & 2u) ? "aus" : "an");
+        p = lstr(p, "\r\n          CPU-Unterbrechungen je Sekunde L1-L7 ");
+        for (int i = 0; i < 7; i++) {
+            uint32_t v = aga_diag_ctr[AGA_D_IRQ_L1 + i];
+            if (i) *p++ = '/';
+            p = num(p, v - irq_was[i], 1); irq_was[i] = v;
+        }
+        p = lstr(p, "; CIA-Zeitgeber-Ablaeufe A-TA/A-TB/B-TA/B-TB ");
+        for (int i = 0; i < 4; i++) { if (i) *p++ = '/'; p = num(p, uf[i] - uf_was[i], 1); uf_was[i] = uf[i]; }
+        p = lstr(p, ", Startwerte "); p = num(p, ci[0], 1); *p++ = '/'; p = num(p, ci[1], 1);
+        *p++ = '/'; p = num(p, ci[4], 1); *p++ = '/'; p = num(p, ci[5], 1);
+        p = lstr(p, ", CRA/CRB A "); p = num(p, ci[2], 1); *p++ = '/'; p = num(p, ci[3], 1);
+        p = lstr(p, " B "); p = num(p, ci[6], 1); *p++ = '/'; p = num(p, ci[7], 1);
+        p = lstr(p, ", Masken A "); p = num(p, (ci[8] >> 8) & 0xFFu, 1);
+        p = lstr(p, " B "); p = num(p, ci[8] >> 16, 1);
+    }
+    {   static uint32_t secs;
+        if (secs++ % 10u) p = first_end;
+    }
+    *p++ = '\r'; *p++ = '\n'; *p = 0;
+    put(l);
+}
+
+/* v1.44: 68k code that rewrites itself (M68k_Translator.c smc_*): written
+   only in the seconds it happens */
+static void jit_lines(void)
+{
+    char b[200], *p;
+    {   /* v1.44: 68k code that rewrites itself (M68k_Translator.c smc_*) */
+        extern volatile uint32_t bm_smc_marks, bm_smc_hot_units, bm_smc_dropped;
+        static uint32_t m0, h0, d0;
+        uint32_t m = bm_smc_marks, h = bm_smc_hot_units, d = bm_smc_dropped;
+        if (m != m0 || h != h0 || d != d0) {
+            p = lstr(b, "          JIT: veraenderbarer Code - neue Stellen "); p = num(p, m - m0, 1);
+            p = lstr(p, ", einzeln uebersetzt "); p = num(p, h - h0, 1);
+            p = lstr(p, ", verworfen "); p = num(p, d - d0, 1);
+            *p++ = '\r'; *p++ = '\n'; *p = 0;
+            put(b);
+            m0 = m; h0 = h; d0 = d;
+        }
+    }
+}
+
+/* the events, then what the kernel printed (support_rpi.c keeps it):
+   where a start stops is in there */
+extern char bm_klog_head[65536], bm_klog_tail[65536];
+extern volatile uint32_t bm_klog_head_n, bm_klog_tail_n;
+static char *out;
+static uint32_t with_kernel(void)
+{
+    if (!out) out = tlsf_malloc(tlsf, TXT_CAP + 2u * 65536u + 16384u + 512u);
+    if (!out) return 0;
+    uint32_t n = txt_len;
+    memcpy(out, txt, n);
+    static const char h1[] = "\r\n--- Kernel-Meldungen (Start) ---\r\n";
+    memcpy(out + n, h1, sizeof h1 - 1); n += sizeof h1 - 1;
+    uint32_t hn = bm_klog_head_n, tn = bm_klog_tail_n;
+    memcpy(out + n, bm_klog_head, hn); n += hn;
+    if (tn) {
+        static const char h2[] = "\r\n--- Kernel-Meldungen (zuletzt) ---\r\n";
+        memcpy(out + n, h2, sizeof h2 - 1); n += sizeof h2 - 1;
+        uint32_t k = tn > 65536u ? 65536u : tn;
+        for (uint32_t i = tn - k; i != tn; i++) out[n++] = bm_klog_tail[i & 65535u];
+    }
+    {   /* the video side's own notes: RTG handover, HVS lists */
+        extern uint32_t aga_diag_copy(char *out, uint32_t max);
+        static const char h3[] = "\r\n--- Bild/RTG-Meldungen ---\r\n";
+        memcpy(out + n, h3, sizeof h3 - 1); n += sizeof h3 - 1;
+        n += aga_diag_copy(out + n, 16384u);
+    }
+    return n;
+}
+
+static int log_force;
+void bm_log_service(void);
+
+/* write only what changed since the last time. Before, the whole file
+   (up to 1 MB) was cut to nothing and written anew every 5 s: with a long
+   log that held core 2 (WLAN, Bluetooth, the file system lock) for seconds -
+   the mouse stood still every 5 s, Bluetooth lost reports, the Amiga's own
+   hard disk waited. The protocol at the front only grows, so in the end
+   just the tail goes to the card. */
+static char *prev;
+static uint32_t prev_len;
+static int log_write(bm_file_t *f, const char *data, uint32_t len)
+{
+    if (!prev) prev = tlsf_malloc(tlsf, TXT_CAP + 2u * 65536u + 16384u + 512u);
+    if (!prev) return bm_fat_rewrite(f, data, len);
+    uint32_t m = len < prev_len ? len : prev_len, d = 0;
+    while (d < m && data[d] == prev[d]) d++;
+    if (d == len && len == prev_len) return 0;                 /* nothing new */
+    d &= ~511u;                                                /* whole sectors */
+    int r = bm_fat_write_at(f, d, data + d, len - d);
+    if (!r && f->size > len) r = bm_fat_truncate(f, len);
+    if (!r) { memcpy(prev + d, data + d, len - d); prev_len = len; }
+    else prev_len = 0;                                         /* next time: all of it */
+    return r;
+}
+/* core 2, before switching off: write the file now */
+void bm_log_flush(void) { log_force = 1; bm_log_service(); }
+
+/* core 2, every round */
+void bm_log_service(void)
+{
+    static int state;                /* 0 start, 1 running, -1 off */
+    static bm_file_t f;
+    static uint64_t next_sec, next_write;
+    if (state < 0) return;
+    uint64_t t = cnt(), hz = frq();
+    if (state == 0) {
+        extern int bm_osd_sd_ok(void);
+        if (!t0) t0 = t;
+        if (t - t0 < hz * 2u) return;                /* let the boot settle */
+        /* v0.93: the first start makes the data partition only once the
+           start picture is up (bm_cfg_boot_late) - wait for it (a minute
+           at most) instead of switching the log off for good */
+        if (!bm_osd_sd_ok()) { if (t - t0 > hz * 60u) state = -1; return; }
+        if (bm_fat_find("amiga/sys/log.txt", &f) || f.is_dir) {
+#if BM_LOG_AUTO
+            /* test builds: the log is on by itself - the file is made here */
+            extern int bm_sys_dir(void);
+            bm_sys_dir();
+            if (bm_fat_create("amiga/sys", "log.txt", 0, &f)) { state = -1; return; }
+#else
+            state = -1; return;
+#endif
+        }
+        txt = tlsf_malloc(tlsf, TXT_CAP);
+        if (!txt) { state = -1; return; }
+        log_on = 1;
+        txt_len = 0;
+        put("Pi4000 v" BM_VERSION " - Tastatur-Protokoll (Zeit in Sekunden seit Start)\r\n");
+        put("USB = was die Tastatur meldet, MENUE/AMIGA = wann es dort ankam\r\n\r\n");
+        next_sec = t + hz; next_write = t + hz * 5u;
+        state = 1;
+    }
+    if (t >= next_sec) {
+        next_sec += hz;
+        drain();
+        second_line();
+        jit_lines();
+    }
+    if (t >= next_write || log_force) {
+        log_force = 0;
+        /* every 5 s in the first two minutes, then every 10 s */
+        next_write = t + hz * (t - t0 < hz * 120u ? 5u : 10u);
+        /* the file deleted meanwhile (share, file page): stop, never write
+           into clusters that are no longer the log's */
+        {   bm_file_t g;
+            if (bm_fat_find("amiga/sys/log.txt", &g) || g.is_dir || g.dirent_lba != f.dirent_lba) {
+                log_on = 0; state = -1; kprintf("[LOG] amiga/sys/log.txt gone - log off\n"); return;
+            }
+        }
+        drain();
+        uint32_t n = with_kernel();
+        if (log_write(&f, out ? out : txt, out ? n : txt_len) != 0) state = -1;
+    }
+}
