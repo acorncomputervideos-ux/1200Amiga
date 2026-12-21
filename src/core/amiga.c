@@ -9,6 +9,7 @@ void amiga_init(amiga_t *a, uint8_t *chip_ram, const uint8_t *rom, uint32_t rom_
     a->rom = rom;
     a->rom_size = rom_size;
     floppy_reset(&a->df0);             /* the drive keeps its head and disk over a RESET */
+    keyboard_init(&a->kbd);            /* so does the keyboard                           */
     amiga_reset_chips(a);
 }
 
@@ -108,6 +109,7 @@ void amiga_run_line(amiga_t *a)
 
     disk_run_line(a);
     audio_run_line(a);
+    keyboard_run_line(a);
     sprite_dma_line(a);
     display_line(a);
     cia_tod_pulse(&a->cia_b);                 /* CIA-B TOD counts hsync */
@@ -121,6 +123,10 @@ void amiga_run_line(amiga_t *a)
     }
     update_cia_irqs(a);
     amiga_update_irq(a);
+    if (a->kbd.reset_request) {               /* Ctrl-Amiga-Amiga */
+        keyboard_init(&a->kbd);               /* the keyboard restarts too */
+        amiga_reset(a);
+    }
 }
 
 void amiga_run_frame(amiga_t *a)

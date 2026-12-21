@@ -64,6 +64,8 @@ static uint64_t run_frames(amiga_t *a, int n, bool present)
             plat_poll_input(frame_no + 1, &in);
             a->buttons = (uint8_t)in.buttons;
             amiga_mouse_move(a, in.mouse_dx, in.mouse_dy);
+            for (unsigned k = 0; k < in.nkeys && k < PLAT_MAX_KEYS; k++)
+                keyboard_key(a, in.keys[k] & 0x7F, !(in.keys[k] & KEY_RELEASE));
         }
         amiga_run_frame(a);
         static int16_t sound[AUDIO_BUF_FRAMES * 2];

@@ -17,6 +17,7 @@
 #include "disk.h"
 #include "floppy.h"
 #include "gayle.h"
+#include "keyboard.h"
 
 #define CHIP_RAM_SIZE   (2u * 1024u * 1024u)   /* A1200: 2 MB chip RAM      */
 #define ROM_BASE        0xF80000u              /* Kickstart at $F80000      */
@@ -51,6 +52,7 @@ typedef struct amiga {
     floppy_t df0;
     disk_t   disk;
     audio_t  audio;                   /* Paula's four channels and the mix */
+    keyboard_t kbd;                   /* on CIA-A's serial port            */
 
     uint32_t      *framebuffer;       /* DISPLAY_W x DISPLAY_H, or NULL    */
 

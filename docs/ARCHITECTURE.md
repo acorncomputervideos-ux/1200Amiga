@@ -27,6 +27,7 @@
 |  disk.c     Paula disk DMA    |                               |
 |  sprite.c   sprites           |                               |
 |  audio.c    Paula audio       |                               |
+|  keyboard.c keyboard protocol |                               |
 |  rom.c      Kickstart checks  |                               |
 +-------------------------------+------------------------------+
 ```
@@ -58,6 +59,16 @@ games that read the counters directly both work. The left button and the
 port 2 fire button are CIA-A PA6 and PA7 (active low); the right button
 is POTGOR bit 10. On the host build, `-m` and `-c` script them; on
 THEA1200 they will come from the USB mouse and gamepad.
+
+Keys arrive the way they do on a real Amiga: `keyboard.c` plays the part
+of the keyboard's microcontroller. It sends one raw code at a time into
+CIA-A's serial register (rotated left one bit and inverted, raising the
+SP interrupt) and sends nothing more until the computer handshakes by
+switching the serial port to output and back, which pulls KDAT low.
+Without a handshake for 143 ms it sends $F9 and repeats the code, as the
+hardware does. THEA1200's keyboard is a USB device inside the case, so
+on the device keys will come from the USB driver as HID usages;
+`keyboard_from_hid` turns those into Amiga codes by position.
 
 ## Sound
 

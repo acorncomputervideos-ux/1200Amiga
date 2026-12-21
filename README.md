@@ -7,14 +7,15 @@ the hardware with no Linux underneath: U-Boot loads it and it owns the machine.
 The aim is to use all four cores and avoid the stock firmware's Linux, SDL and
 32-bit Amiberry-Lite layers, so demanding AGA titles run at a steady 50 Hz.
 
-> **Status: milestone 2, plus floppies, sprites, the mouse and sound.** The
+> **Status: milestone 2, plus floppies, sprites, sound, mouse and keyboard.** The
 > 68EC020 (Musashi), copper, blitter, an AGA bitplane renderer, the eight
 > hardware sprites and Paula's four audio channels run real ROMs: **Kickstart 3.0 (39.106) and 3.1 (40.69)
 > reach their "insert disk" animation, and boot ADF floppy images** (read
 > and write, real MFM tracks through Paula's disk DMA). Kickstart 3.1 boots
 > the AROS boot floppy to an AmigaDOS shell, and with scripted mouse moves
 > and clicks a game demo disk plays its first level, with its music, on
-> the host build (`-a` records the sound as a WAV file). There is **no HDMI
+> the host build (`-a` records the sound as a WAV file), and typed
+> commands run in the AROS shell. There is **no HDMI
 > output, HDMI audio or USB input yet**, so on THEA1200 itself you only see
 > serial-console output so far. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
@@ -59,6 +60,8 @@ Host options:
 | `-f n`      | floppy speed multiplier (1 = real 300 rpm)                  |
 | `-m secs:dx,dy` | move the mouse dx,dy counts from that time on, 8 counts a frame (repeatable; 1 count is about 1 lores pixel) |
 | `-c secs`   | click the left mouse button at that time (repeatable; `20r` right button, `20j` joystick fire) |
+| `-k secs:text` | type text from that time on (`\n` Return, `\t` Tab, `\b` Backspace, `\e` Esc; about 25 characters a second) |
+| `-K secs:codes` | send raw Amiga key codes in hex, comma-separated, `+80` for a release (e.g. `63,66,67` is Ctrl-Amiga-Amiga) |
 | `-a file`   | record the sound as a 48 kHz 16-bit stereo WAV file |
 | `-e secs`   | with `-s`, also save a frame every `secs` seconds as `shot-<time>s.ppm` |
 

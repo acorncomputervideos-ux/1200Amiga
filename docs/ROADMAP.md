@@ -30,7 +30,7 @@
       Paula disk DMA (read, write, WORDSYNC), index pulse on CIA-B FLAG,
       /CHNG, write-protect, written tracks decoded back into the ADF.
       Kickstart 3.1 boots the AROS boot floppy to a shell
-- [x] 133 host unit checks, including a real 68k test program
+- [x] 159 host unit checks, including a real 68k test program
 
 Known shortcuts to revisit: blits finish instantly, the copper and display
 work a line at a time (no mid-line effects), CPU timing ignores chip-bus
@@ -47,10 +47,16 @@ contention, and Musashi's 68020 cycle counts are approximate.
 
 ## Milestone 4: input and storage
 
-- [ ] USB host (EHCI/OHCI) on core 3: HID keyboard, the THEA1200 mouse and gamepad
+- [ ] USB host (EHCI/OHCI) on core 3: HID keyboard (THEA1200's own keyboard is
+      a USB device inside the case), the mouse and gamepad
 - [x] Mouse counters (JOY0DAT, JOYTEST), left/right buttons, port 2 fire;
       scripted moves and clicks on the host build
-- [ ] Amiga keyboard protocol via CIA-A serial port; joystick directions
+- [x] Amiga keyboard protocol through CIA-A's serial port: rotated and
+      inverted codes, the KDAT handshake, power-up stream, lost-sync
+      recovery, Caps Lock latching, Ctrl-Amiga-Amiga reset; USB HID usage
+      to Amiga key table; scripted typing on the host build
+- [ ] Joystick directions; THEA1200's own keys (Help, the extra keys) to
+      be checked against its USB descriptors on the device
 - [ ] Floppy: DF1-DF3, ADF loading from USB storage, disk swapping from a menu,
       extended ADF/IPF for copy-protected games
 - [ ] Gayle IDE with HDF images; USB mass storage + FAT32 to read them

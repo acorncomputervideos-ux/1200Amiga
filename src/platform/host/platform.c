@@ -67,6 +67,87 @@ static int nclicks;
 static struct { uint32_t frame; int dx, dy; } moves[MAX_MOVES];
 static int nmoves;
 
+/* -k / -K: scripted key events (raw code, | 0x80 on release), sent from
+ * their time on at KEYS_PER_FRAME a frame: about 25 characters a second. */
+#define MAX_KEY_EVENTS 4096
+#define KEYS_PER_FRAME 2
+static struct { uint32_t frame; uint8_t code; } key_events[MAX_KEY_EVENTS];
+static int nkey_events, next_key_event;
+
+static void key_event(uint32_t frame, uint8_t code)
+{
+    if (nkey_events < MAX_KEY_EVENTS) {
+        key_events[nkey_events].frame = frame;
+        key_events[nkey_events++].code = code;
+    }
+}
+
+/* US layout: the raw code for each printable character, and whether it
+ * needs Shift. */
+static int ascii_key(char ch, bool *shift)
+{
+    static const char plain[] = "`1234567890-=\\";             /* 0x00-0x0D */
+    static const char shifted[] = "~!@#$%^&*()_+|";
+    static const char row1[] = "qwertyuiop[]", row1s[] = "QWERTYUIOP{}";   /* 0x10 */
+    static const char row2[] = "asdfghjkl;'", row2s[] = "ASDFGHJKL:\"";    /* 0x20 */
+    static const char row3[] = "zxcvbnm,./", row3s[] = "ZXCVBNM<>?";       /* 0x31 */
+    const char *p;
+    *shift = false;
+    if (ch == ' ') return 0x40;
+    if (ch == '\n') return KEY_RETURN;
+    if (ch == '\t') return KEY_TAB;
+    if (ch == '\b') return KEY_BACKSPACE;
+    if (ch == 0x1B) return KEY_ESC;
+    if (ch && (p = strchr(plain, ch)))  return (int)(p - plain);
+    if (ch && (p = strchr(row1, ch)))   return 0x10 + (int)(p - row1);
+    if (ch && (p = strchr(row2, ch)))   return 0x20 + (int)(p - row2);
+    if (ch && (p = strchr(row3, ch)))   return 0x31 + (int)(p - row3);
+    *shift = true;
+    if (ch && (p = strchr(shifted, ch))) return (int)(p - shifted);
+    if (ch && (p = strchr(row1s, ch)))  return 0x10 + (int)(p - row1s);
+    if (ch && (p = strchr(row2s, ch)))  return 0x20 + (int)(p - row2s);
+    if (ch && (p = strchr(row3s, ch)))  return 0x31 + (int)(p - row3s);
+    return -1;
+}
+
+/* -k SECS:TEXT types TEXT; \n \t \b \e are Return, Tab, Backspace, Esc. */
+static void add_text(const char *val)
+{
+    char *end;
+    double t = strtod(val, &end);
+    if (*end != ':' || t < 0) usage();
+    uint32_t frame = (uint32_t)(t * 50 + 0.5) + 1;
+    for (const char *p = end + 1; *p; p++) {
+        char ch = *p;
+        if (ch == '\\' && p[1]) {
+            p++;
+            ch = *p == 'n' ? '\n' : *p == 't' ? '\t' : *p == 'b' ? '\b' : *p == 'e' ? 0x1B : *p;
+        }
+        bool shift;
+        int code = ascii_key(ch, &shift);
+        if (code < 0) { fprintf(stderr, "-k: no key for '%c'\n", ch); continue; }
+        if (shift) key_event(frame, KEY_LSHIFT);
+        key_event(frame, (uint8_t)code);
+        key_event(frame, (uint8_t)(code | KEY_RELEASE));
+        if (shift) key_event(frame, KEY_LSHIFT | KEY_RELEASE);
+    }
+}
+
+/* -K SECS:CODE[,CODE...] sends raw codes in hex (add 80 for a release). */
+static void add_raw_keys(const char *val)
+{
+    char *end;
+    double t = strtod(val, &end);
+    if (*end != ':' || t < 0) usage();
+    uint32_t frame = (uint32_t)(t * 50 + 0.5) + 1;
+    for (const char *p = end + 1; *p; ) {
+        unsigned long code = strtoul(p, &end, 16);
+        if (end == p || code > 0xFF) usage();
+        key_event(frame, (uint8_t)code);
+        p = *end == ',' ? end + 1 : end;
+    }
+}
+
 void plat_init(void) {}
 const char *plat_name(void) { return "Linux host"; }
 void plat_putc(char c) { if (c != '\r') putchar(c); }
@@ -128,6 +209,9 @@ void plat_poll_input(uint32_t frame, plat_input_t *in)
             in->mouse_dx += step(&moves[i].dx);
             in->mouse_dy += step(&moves[i].dy);
         }
+    while (next_key_event < nkey_events && in->nkeys < KEYS_PER_FRAME &&
+           key_events[next_key_event].frame <= frame)
+        in->keys[in->nkeys++] = key_events[next_key_event++].code;
 }
 
 static void add_move(const char *val)
@@ -199,7 +283,10 @@ static void usage(void)
         "  -m SECS:DX,DY  move the mouse DX,DY counts from SECS seconds on,\n"
         "            8 counts a frame (repeatable)\n"
         "  -e SECS   with -s, also save a frame every SECS seconds\n"
-        "  -a FILE   record the sound as a 48 kHz stereo WAV file\n");
+        "  -a FILE   record the sound as a 48 kHz stereo WAV file\n"
+        "  -k SECS:TEXT  type TEXT from SECS seconds on (\\n Return, \\t Tab,\n"
+        "            \\b Backspace, \\e Esc; repeatable)\n"
+        "  -K SECS:CODE,...  send raw key codes in hex (+80 = release)\n");
     exit(2);
 }
 
@@ -217,6 +304,8 @@ int main(int argc, char **argv)
         else if (!strcmp(opt, "-f")) disk_speed = atoi(val) > 0 ? atoi(val) : 1;
         else if (!strcmp(opt, "-c")) add_click(val);
         else if (!strcmp(opt, "-m")) add_move(val);
+        else if (!strcmp(opt, "-k")) add_text(val);
+        else if (!strcmp(opt, "-K")) add_raw_keys(val);
         else if (!strcmp(opt, "-a")) {
             if (!(wav = fopen(val, "wb"))) { perror(val); return 1; }
             wav_header(wav, 0);

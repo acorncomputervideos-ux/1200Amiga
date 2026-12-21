@@ -142,3 +142,10 @@ void cia_flag(cia_t *c)
 {
     c->icr_data |= CIA_ICR_FLG;
 }
+
+void cia_serial_in(cia_t *c, uint8_t byte)
+{
+    if (c->cra & 0x40) return;        /* port is driving the line: nothing arrives */
+    c->sdr = byte;
+    c->icr_data |= CIA_ICR_SP;
+}

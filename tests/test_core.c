@@ -540,6 +540,99 @@ static void test_audio(amiga_t *a)
     a->cpu_enabled = true;
 }
 
+/* Keyboard: codes arrive in CIA-A's SDR rotated and inverted, one at a
+ * time, each released by the computer's handshake on CRA bit 6. */
+static uint8_t wire(uint8_t code) { return (uint8_t)~(code << 1 | code >> 7); }
+static void lines(amiga_t *a, unsigned n) { while (n--) amiga_run_line(a); }
+static void handshake(amiga_t *a)
+{
+    bus_write8(a, 0xBFEE01, 0x40);             /* SPMODE output: KDAT low */
+    lines(a, 2);
+    bus_write8(a, 0xBFEE01, 0x00);             /* released                */
+}
+/* Read ICR (clears it); true if the serial port interrupt was pending. */
+static bool sp_pending(amiga_t *a) { return bus_read8(a, 0xBFED01) & CIA_ICR_SP; }
+
+static void test_keyboard(amiga_t *a)
+{
+    memset(chip, 0, sizeof chip);
+    amiga_init(a, chip, rom, sizeof rom);
+    a->cpu_enabled = false;
+
+    /* Power-up: $FD, and nothing more until the handshake. */
+    lines(a, 4);
+    CHECK(sp_pending(a) && bus_read8(a, 0xBFEC01) == wire(KBD_POWERUP_START));
+    lines(a, 100);
+    CHECK(!sp_pending(a));
+    handshake(a);
+    lines(a, 4);
+    CHECK(sp_pending(a) && bus_read8(a, 0xBFEC01) == wire(KBD_POWERUP_END));
+    handshake(a);
+    lines(a, 10);
+    CHECK(!sp_pending(a));
+
+    /* A key press and release: 'a' is $20. */
+    keyboard_key(a, 0x20, true);
+    keyboard_key(a, 0x20, false);
+    lines(a, 4);
+    CHECK(sp_pending(a) && bus_read8(a, 0xBFEC01) == 0xBF);
+    handshake(a); lines(a, 4);
+    CHECK(sp_pending(a) && bus_read8(a, 0xBFEC01) == wire(0xA0));
+    CHECK(wire(0xA0) == 0xBE);
+
+    /* No handshake for 143 ms: $F9 (lost sync), then the code again. */
+    keyboard_key(a, 0x21, true);
+    handshake(a); lines(a, 4);
+    CHECK(sp_pending(a) && bus_read8(a, 0xBFEC01) == wire(0x21));
+    lines(a, 2240);
+    CHECK(sp_pending(a) && bus_read8(a, 0xBFEC01) == wire(KBD_LOST_SYNC));
+    handshake(a); lines(a, 4);
+    CHECK(sp_pending(a) && bus_read8(a, 0xBFEC01) == wire(0x21));
+    handshake(a); lines(a, 4);
+
+    /* Nothing is sent while the computer holds KDAT low. */
+    keyboard_key(a, 0x21, false);
+    bus_write8(a, 0xBFEE01, 0x40);
+    lines(a, 20);
+    CHECK(!sp_pending(a));
+    bus_write8(a, 0xBFEE01, 0x00);
+    lines(a, 4);
+    CHECK(sp_pending(a) && bus_read8(a, 0xBFEC01) == wire(0xA1));
+    handshake(a); lines(a, 4);
+
+    /* Caps Lock: "down" when it latches, "up" on the next press. */
+    keyboard_key(a, KEY_CAPS, true);  keyboard_key(a, KEY_CAPS, false);
+    lines(a, 4);
+    CHECK(sp_pending(a) && bus_read8(a, 0xBFEC01) == wire(KEY_CAPS));
+    handshake(a); lines(a, 10);
+    CHECK(!sp_pending(a));                     /* the release isn't sent */
+    keyboard_key(a, KEY_CAPS, true);
+    lines(a, 4);
+    CHECK(sp_pending(a) && bus_read8(a, 0xBFEC01) == wire(KEY_CAPS | KEY_RELEASE));
+    handshake(a); lines(a, 4);
+
+    /* Ctrl-Amiga-Amiga resets the machine; the keyboard starts over. */
+    bus_write8(a, 0xBFE201, 0x03); bus_write8(a, 0xBFE001, 0x00);   /* overlay off */
+    keyboard_key(a, KEY_CTRL, true);
+    keyboard_key(a, KEY_LAMIGA, true);
+    keyboard_key(a, KEY_RAMIGA, true);
+    lines(a, 1);
+    CHECK(bus_read8(a, 0xBFE201) == 0x00);     /* CIAs reset: DDRA back to input */
+    CHECK(a->kbd.count == 2 && a->kbd.queue[a->kbd.head] == KBD_POWERUP_START);
+
+    /* USB HID usages. */
+    CHECK(keyboard_from_hid(0x04) == 0x20);    /* a           */
+    CHECK(keyboard_from_hid(0x1D) == 0x31);    /* z           */
+    CHECK(keyboard_from_hid(0x27) == 0x0A);    /* 0           */
+    CHECK(keyboard_from_hid(0x35) == 0x00);    /* `           */
+    CHECK(keyboard_from_hid(0x28) == KEY_RETURN && keyboard_from_hid(0x58) == 0x43);
+    CHECK(keyboard_from_hid(0x3A) == KEY_F1 && keyboard_from_hid(0x43) == 0x59);
+    CHECK(keyboard_from_hid(0x44) == -1);      /* F11: no Amiga key */
+    CHECK(keyboard_from_hid(0xE3) == KEY_LAMIGA && keyboard_from_hid(0xE4) == KEY_CTRL);
+    CHECK(keyboard_from_hid(0x64) == 0x30 && keyboard_from_hid(0x32) == 0x2B);
+    a->cpu_enabled = true;
+}
+
 static uint8_t adf[ADF_SIZE];
 
 static void fill_track_pattern(uint8_t *data, int track, uint8_t salt)
@@ -658,6 +751,7 @@ int main(void)
     test_display(&a);
     test_sprites(&a);
     test_audio(&a);
+    test_keyboard(&a);
     test_cpu(&a);
     printf("%d/%d checks passed\n", total - failures, total);
     return failures ? EXIT_FAILURE : EXIT_SUCCESS;

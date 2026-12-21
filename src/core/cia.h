@@ -4,7 +4,8 @@
  * Implemented: ports with data-direction registers, timers A and B
  * (one-shot / continuous, force load), the 24-bit TOD counter with alarm,
  * and the interrupt control register.
- * Not yet: serial shift register, timer B counting timer A underflows.
+ * Serial port: input only (cia_serial_in, for the keyboard).
+ * Not yet: serial output, timer B counting timer A underflows.
  */
 #ifndef CIA_H
 #define CIA_H
@@ -47,6 +48,8 @@ void    cia_tick(cia_t *c, uint32_t n);
 void    cia_tod_pulse(cia_t *c);
 /* A falling edge on the FLAG input (CIA-B: the floppy index pulse). */
 void    cia_flag(cia_t *c);
+/* A byte shifted in through SP/CNT (input mode): loads SDR, raises SP. */
+void    cia_serial_in(cia_t *c, uint8_t byte);
 /* True while the CIA is asserting /IRQ. */
 bool    cia_irq(const cia_t *c);
 /* Effective pin levels on port A/B (outputs where DDR=1, inputs elsewhere). */
