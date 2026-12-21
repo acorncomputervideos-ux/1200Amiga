@@ -56,7 +56,7 @@ def picture(name):
                 + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
     return w, h, {pix[i:i + 3] for i in range(0, len(pix), 3)}, pix
 
-qemu = subprocess.Popen(["qemu-system-aarch64", "-M", "virt,gic-version=2", "-cpu", "cortex-a53", "-smp", "4", "-m", "512",
+qemu = subprocess.Popen(["qemu-system-aarch64", "-M", "virt,gic-version=2,highmem=off", "-cpu", "cortex-a53", "-smp", "4", "-m", "512",
     "-device", "ramfb", "-display", "none", "-nic", "none", "-kernel", kernel,
     "-device", "loader,force-raw=on,addr=0x41000000,file=" + initramfs,
     "-device", "loader,force-raw=on,addr=0x50000000,file=" + disk,
