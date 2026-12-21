@@ -49,20 +49,36 @@ The addresses are fixed for now:
 |--------------|--------------------------------------------|
 | `0x40080000` | emulator image (code, data, 2 MB chip RAM) |
 | `0x48000000` | Kickstart ROM, 256 KB or 512 KB            |
+| `0x48080000` | optional extended ROM, 512 KB (AROS's `aros-ext.bin`) |
+
+Without a Kickstart, the built-in 68k test program runs instead and the
+console reports how fast the emulator is running compared with a real
+A1200. That is the most useful first test on real hardware.
 
 ## 3. Expected output
 
+With no ROM loaded:
+
 ```
-1200Amiga 0.1.0 - bare-metal A1200 emulator
-Platform: THEA1200 (Allwinner H6), timer 24000000 Hz
+1200Amiga 0.2.0 - bare-metal A1200 emulator
+Platform: THEA1200 (Allwinner H6), timer 24000000 Hz, MMU+caches on
 
-Kickstart: Kickstart 3.1 (40.68), exec 40.68, 512 KB, SSP=$11144ef9 PC=$00f800d2
-
-Self-test:
-  [ ok ] reset SSP read through ROM overlay
+No Kickstart at the load address (see docs/BOOTING.md).
+Using the built-in test program instead.
+...
+Running the built-in 68k test program for 1 s of A1200 time...
+  [ ok ] overlay dropped, RESET instruction restored it
+  [ ok ] FPU instruction trapped (68EC020 has no FPU)
+  [ ok ] 50 Hz vertical blank interrupts (level 3)
+  [ ok ] 100 Hz CIA-A timer interrupts (level 2)
   ...
+  50 frames (1000 ms of A1200 time) took ... ms: ...% of real speed
+
 All checks passed. Halting.
 ```
+
+With a ROM it runs for 5 seconds of A1200 time, printing the speed each
+second, then the CPU registers. There is no HDMI output yet.
 
 Then power-cycle the machine.
 

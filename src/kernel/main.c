@@ -23,6 +23,7 @@
 
 static uint8_t chip_ram[CHIP_RAM_SIZE] __attribute__((aligned(16)));
 static uint8_t builtin_rom[ROM_SIZE_MAX] __attribute__((aligned(16)));
+static uint32_t framebuffer[DISPLAY_W * DISPLAY_H] __attribute__((aligned(64)));
 static amiga_t machine;
 
 int mmu_enabled(void) __attribute__((weak));
@@ -105,11 +106,12 @@ static void run_kickstart(amiga_t *a)
         kprintf("  t=%ds", second);
         report_speed(50, us);
     }
-    kprintf("  DMACON=$%04x INTENA=$%04x COLOR00=$%03x unmapped reads=%u writes=%u\n",
-            a->custom.dmacon, a->custom.intena, a->custom.regs[0x180 >> 1] & 0xFFF,
+    const custom_t *c = &a->custom;
+    kprintf("  DMACON=$%04x INTENA=$%04x BPLCON0=$%04x blits=%u unmapped reads=%u writes=%u\n",
+            c->dmacon, c->intena, c->regs[R_BPLCON0 >> 1], c->blits,
             a->unmapped_reads, a->unmapped_writes);
     dump_cpu();
-    kputs("(No display yet: Kickstart's progress shows in the registers above.)\n");
+    plat_present(a->framebuffer, DISPLAY_W, DISPLAY_H);
 }
 
 /* Copy the test program into a 512 KB ROM with a valid checksum. */
@@ -154,9 +156,16 @@ void kernel_main(void)
         kprintf("Kickstart: %s, exec %u.%u, %u KB\n", info.name, info.version,
                 info.revision, info.size / 1024);
     }
+    size_t ext_size = 0;
+    const uint8_t *ext = builtin ? 0 : plat_ext_rom(&ext_size);
+    rom_info_t ext_info;
+    if (ext && rom_check(ext, ext_size, &ext_info) != ROM_OK) ext = 0;
+    if (ext) kprintf("Extended ROM at $E00000: %s\n", ext_info.name);
     kputs("\n");
 
     amiga_init(&machine, chip_ram, rom, (uint32_t)rom_size);
+    if (ext) amiga_set_ext_rom(&machine, ext, (uint32_t)ext_size);
+    machine.framebuffer = framebuffer;
     int ok = chipset_selftest(&machine, &info);
 
     memset(chip_ram, 0, sizeof chip_ram);

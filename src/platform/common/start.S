@@ -12,7 +12,7 @@
  *    turn the EL2 MMU off before dropping to EL1.
  */
 #define ROM_LOAD_ADDR 0x48000000
-#define ROM_LOAD_END  0x48080000
+#define ROM_LOAD_END  0x48100000              /* Kickstart + extended ROM */
 
     .section .text.boot, "ax"
     .global _start

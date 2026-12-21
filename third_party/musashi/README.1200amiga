@@ -1,0 +1,17 @@
+Musashi 68000-68040 emulator by Karl Stenerud, MIT licence (see readme.txt).
+
+Upstream: https://github.com/kstenerud/Musashi
+Commit:   313ebf1bd9f4d0d93341eb5ce21fd8a119e9dbdd (2026-03-08)
+
+Local changes, all in m68kconf.h:
+  - M68K_EMULATE_030, M68K_EMULATE_040 and M68K_EMULATE_PMMU off
+    (THEA1200 emulates the A1200's 68EC020).
+  - M68K_EMULATE_RESET calls cpu_reset_instruction() (src/core/cpu.c),
+    which resets the chipset and brings the ROM overlay back.
+
+m68kops.c/h are generated at build time by m68kmake (see the Makefile).
+The example/ and test/ directories of upstream are not included.
+
+softfloat/ is John R. Hauser's SoftFloat release 2, under its own licence
+(softfloat/README.txt). It is only used by FPU instructions, which a
+68EC020 does not have.

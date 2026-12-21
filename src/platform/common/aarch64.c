@@ -7,7 +7,8 @@
 
 #include "../../core/rom.h"
 
-#define ROM_LOAD_ADDR 0x48000000UL
+#define ROM_LOAD_ADDR     0x48000000UL
+#define EXT_ROM_LOAD_ADDR 0x48080000UL
 
 uint64_t plat_ticks(void)
 {
@@ -36,3 +37,13 @@ const uint8_t *plat_rom(size_t *size)
     *size = 0;
     return 0;
 }
+
+const uint8_t *plat_ext_rom(size_t *size)
+{
+    const uint8_t *p = (const uint8_t *)EXT_ROM_LOAD_ADDR;
+    *size = 512u * 1024u;
+    return rom_check(p, *size, 0) == ROM_OK ? p : 0;
+}
+
+/* No display driver yet: frames stay in memory. */
+void plat_present(const uint32_t *fb, int w, int h) { (void)fb; (void)w; (void)h; }

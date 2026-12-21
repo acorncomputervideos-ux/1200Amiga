@@ -7,27 +7,35 @@ the hardware with no Linux underneath: U-Boot loads it and it owns the machine.
 The aim is to use all four cores and avoid the stock firmware's Linux, SDL and
 32-bit Amiberry-Lite layers, so demanding AGA titles run at a steady 50 Hz.
 
-> **Status: milestone 1 (foundations).** The image boots, talks on the serial
-> console, validates a Kickstart, and emulates the A1200 memory map, CIAs,
-> interrupt logic, beam counter and Gayle ID. There is **no 68020 core,
-> video, sound or input yet**, so it does not run Amiga software.
-> See [docs/ROADMAP.md](docs/ROADMAP.md).
+> **Status: milestone 2.** The 68EC020 (Musashi), copper, blitter and an
+> AGA bitplane renderer run Amiga ROM code: the free AROS Kickstart
+> replacement boots to its "waiting for bootable media" screen, on the host
+> and on the bare-metal image in QEMU. There is **no HDMI output, sound,
+> input or disk yet**, so on THEA1200 itself you only see serial-console
+> output so far. See [docs/ROADMAP.md](docs/ROADMAP.md).
+
+![AROS boot screen rendered by the emulator](docs/images/aros-boot.png)
+
+*AROS 46.12 after 5 seconds of emulated time, rendered by the emulator
+(`build/host/amiga1200 -s shot.ppm aros-rom.bin aros-ext.bin`).*
 
 ## Building
 
 You need `clang`, `ld.lld` and `llvm-objcopy` (any recent LLVM; no separate
-cross toolchain), plus `make` and a host C compiler.
+cross toolchain), plus `make`, a host C compiler and, for `make run-qemu`,
+`qemu-system-aarch64`.
 
 ```sh
 make            # THEA1200 image   -> build/h6/amiga1200.bin
 make test       # host unit tests
 make run-qemu   # boot the bare-metal image in QEMU (no hardware needed)
 make run-qemu ROM=/path/to/kick.rom
-make host && ./build/host/amiga1200 /path/to/kick.rom
+make host && ./build/host/amiga1200 -s shot.ppm /path/to/kick.rom [ext.rom]
 ```
 
-`build/host/mkfakerom out.rom` writes a ROM that passes the Kickstart
-checks but contains no code, for testing without a real Kickstart.
+Without a Kickstart the image runs a built-in 68k test program
+([tests/rom/testrom.s](tests/rom/testrom.s)) and reports emulation speed.
+`-s` saves the last frame as a PPM image.
 
 ## Running on THEA1200
 
@@ -42,14 +50,22 @@ use (for example from Amiga Forever, or a dump of a ROM chip you own).
 A1200 ROMs are 512 KB: 3.0 (39.106), 3.1 (40.68), 3.1.4 and 3.2.
 Encrypted Cloanto images must be decrypted first.
 
+To try it without a Kickstart, use **AROS**, the free (AROS Public
+Licence) replacement: `boot/amiga/aros-rom.bin` and `aros-ext.bin` from the
+`amiga-m68k-boot-iso` nightly at sourceforge.net/projects/aros. The extended
+ROM is mapped at `$E00000`, as UAE does.
+
 ## Layout
 
 ```
-src/core/       the A1200 itself: memory map, CIAs, custom chips, Gayle, ROM checks
+src/core/       the A1200: memory map, CPU glue, CIAs, custom chips, copper,
+                blitter, display, Gayle, ROM checks
+src/libc/       the few C library pieces Musashi needs on bare metal
+third_party/    Musashi 68k core (MIT), see third_party/musashi/README.1200amiga
 src/kernel/     boot sequence shared by all platforms
 src/lib/        kprintf and freestanding string routines
 src/platform/   h6/ (THEA1200), qemu-virt/ (development), host/ (Linux tests),
                 common/ (AArch64 entry, link map, generic timer)
-tests/          host-side unit tests for the core
+tests/          host-side unit tests; tests/rom/ is a 68k test program
 docs/           architecture, roadmap, boot instructions
 ```

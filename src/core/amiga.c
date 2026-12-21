@@ -11,6 +11,12 @@ void amiga_init(amiga_t *a, uint8_t *chip_ram, const uint8_t *rom, uint32_t rom_
     amiga_reset_chips(a);
 }
 
+void amiga_set_ext_rom(amiga_t *a, const uint8_t *rom, uint32_t size)
+{
+    a->ext_rom = rom;
+    a->ext_rom_size = size;
+}
+
 void amiga_reset_chips(amiga_t *a)
 {
     custom_reset(a);
@@ -64,6 +70,9 @@ void amiga_run_line(amiga_t *a)
     custom_t *c = &a->custom;
     uint32_t cycles = PAL_CCKS_PER_LINE * CPU_CYCLES_PER_CCK;
 
+    if (c->vpos == 0) copper_jump(a, 1);      /* vertical blank restarts COP1 */
+    copper_run_line(a);
+
     /* The CPU gets one line's worth of cycles (less any overrun from the
      * last line). Chipset DMA does not steal cycles from it yet. */
     if (a->cpu_enabled) {
@@ -80,6 +89,7 @@ void amiga_run_line(amiga_t *a)
     cia_tick(&a->cia_a, e);
     cia_tick(&a->cia_b, e);
 
+    display_line(a);
     cia_tod_pulse(&a->cia_b);                 /* CIA-B TOD counts hsync */
 
     c->hpos = 0;

@@ -17,6 +17,7 @@
 
 #define CHIP_RAM_SIZE   (2u * 1024u * 1024u)   /* A1200: 2 MB chip RAM      */
 #define ROM_BASE        0xF80000u              /* Kickstart at $F80000      */
+#define EXT_ROM_BASE    0xE00000u              /* extended ROM (optional)   */
 #define ROM_SIZE_MAX    (512u * 1024u)
 #define ADDR_MASK       0x00FFFFFFu            /* 68EC020: 24-bit addresses */
 
@@ -27,15 +28,25 @@
 #define PAL_CCKS_PER_LINE   227u               /* colour clocks per line    */
 #define CPU_CYCLES_PER_CCK  4u                 /* 14 MHz CPU cycles / CCK   */
 
+/* Framebuffer geometry (hires pixels x PAL lines, 0x00RRGGBB). */
+#define DISPLAY_W   736
+#define DISPLAY_H   286
+#define DISPLAY_X0  0x58      /* lores beam position of the left edge */
+#define DISPLAY_Y0  26        /* first beam line shown                */
+
 typedef struct amiga {
     uint8_t       *chip_ram;          /* CHIP_RAM_SIZE bytes                */
     const uint8_t *rom;               /* Kickstart image (big-endian)      */
     uint32_t       rom_size;          /* 256 KB or 512 KB                  */
+    const uint8_t *ext_rom;           /* optional 512 KB extended ROM at   */
+    uint32_t       ext_rom_size;      /* $E00000 (as UAE; AROS needs it)   */
 
     custom_t custom;                  /* Alice / Lisa / Paula registers    */
     cia_t    cia_a;                   /* $BFE001, odd bytes, INT2          */
     cia_t    cia_b;                   /* $BFD000, even bytes, INT6         */
     gayle_t  gayle;
+
+    uint32_t      *framebuffer;       /* DISPLAY_W x DISPLAY_H, or NULL    */
 
     uint64_t cpu_cycles;              /* total CPU cycles emulated         */
     int32_t  cpu_carry;               /* cycles the CPU overran last line  */
@@ -43,6 +54,7 @@ typedef struct amiga {
     bool     cpu_enabled;             /* false: chipset runs on its own    */
     uint32_t eclock_accum;            /* CPU cycles not yet turned to E    */
     uint32_t unmapped_reads, unmapped_writes;
+    uint32_t last_unmapped;           /* address of the latest one         */
 } amiga_t;
 
 /* Wire up the machine (chip_ram must point to CHIP_RAM_SIZE bytes) and
@@ -50,6 +62,8 @@ typedef struct amiga {
 void amiga_init(amiga_t *a, uint8_t *chip_ram, const uint8_t *rom, uint32_t rom_size);
 /* Reset the chips only (what the 68k RESET instruction does). */
 void amiga_reset_chips(amiga_t *a);
+/* Map an extended ROM at $E00000 (call before amiga_start_cpu). */
+void amiga_set_ext_rom(amiga_t *a, const uint8_t *rom, uint32_t size);
 /* Full reset: chips, then the CPU (which fetches SSP/PC through the overlay). */
 void amiga_reset(amiga_t *a);
 void amiga_start_cpu(amiga_t *a);

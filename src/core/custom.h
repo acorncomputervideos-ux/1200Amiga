@@ -52,12 +52,64 @@ struct amiga;
 #define ALICE_ID_NTSC 0x32
 #define LISA_ID       0x00F8
 
+/* More register offsets */
+#define R_COPCON   0x02E
+#define R_BLTCON0  0x040
+#define R_BLTDDAT  0x000      /* (read-only, not used) */
+#define R_COP2LCH  0x084
+#define R_COPJMP1  0x088
+#define R_COPJMP2  0x08A
+#define R_DIWSTRT  0x08E
+#define R_DIWSTOP  0x090
+#define R_DDFSTRT  0x092
+#define R_DDFSTOP  0x094
+#define R_BPL1PTH  0x0E0
+#define R_BPLCON0  0x100
+#define R_BPLCON1  0x102
+#define R_BPLCON2  0x104
+#define R_BPLCON3  0x106
+#define R_BPL1MOD  0x108
+#define R_BPL2MOD  0x10A
+#define R_BPLCON4  0x10C
+#define R_DIWHIGH  0x1E4
+#define R_FMODE    0x1FC
+
+/* DMACON bits */
+#define DMA_BPL    (1u << 8)
+#define DMA_COP    (1u << 7)
+#define DMA_BLT    (1u << 6)
+#define DMA_EN     (1u << 9)
+#define DMA_BZERO  (1u << 13)
+
+typedef struct copper {
+    uint32_t lc1, lc2;        /* COP1LC / COP2LC                        */
+    uint32_t pc;              /* next instruction                       */
+    uint16_t wait_v, wait_h;  /* position the copper is waiting for     */
+    uint16_t mask_v, mask_h;
+    uint8_t  state;           /* COP_RUN, COP_WAIT, COP_HALT            */
+    uint8_t  resume_next_line;/* waited for the end of a line           */
+} copper_t;
+
 typedef struct custom {
     uint16_t regs[0x100];     /* last value written, indexed by offset/2 */
     uint16_t dmacon, intena, intreq, adkcon;
     uint16_t vpos, hpos;      /* beam position (lines, colour clocks)   */
     uint16_t lof;             /* long-frame bit (interlace)             */
     uint32_t frame;           /* frames completed since reset           */
+
+    copper_t copper;
+    uint32_t bplpt[8];        /* bitplane pointers, advanced by DMA     */
+    uint32_t palette[256];    /* AGA palette, 0x00RRGGBB                */
+    uint16_t diw_vstart, diw_vstop, diw_hstart, diw_hstop;
+    uint8_t  diwhigh_valid;
+
+    /* blitter */
+    uint32_t bltpt[4];        /* A, B, C, D pointers                    */
+    uint16_t bltdat[3];       /* A, B, C data registers                 */
+    int16_t  bltmod[4];       /* A, B, C, D modulos                     */
+    uint16_t blt_ahold, blt_bhold;
+    uint16_t blt_sizv, blt_sizh;
+    uint32_t blits;           /* count, for statistics                  */
 } custom_t;
 
 void     custom_reset(struct amiga *a);
@@ -67,5 +119,15 @@ void     custom_write(struct amiga *a, uint32_t reg, uint16_t v);
 void     custom_raise(struct amiga *a, uint16_t bits);
 /* Level 0-6 from INTENA & INTREQ. */
 int      custom_irq_level(const custom_t *c);
+
+/* blitter.c: runs a whole blit at once (h rows x w words). */
+void     blitter_start(struct amiga *a, unsigned h, unsigned w);
+/* copper.c */
+void     copper_jump(struct amiga *a, int list);      /* 1 or 2 */
+void     copper_run_line(struct amiga *a);           /* at the start of each line */
+/* display.c */
+void     display_write_color(custom_t *c, unsigned reg, uint16_t v);
+void     display_update_diw(custom_t *c);
+void     display_line(struct amiga *a);               /* render the current line */
 
 #endif

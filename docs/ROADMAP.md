@@ -11,24 +11,30 @@
 - [x] Custom registers: DMACON/INTENA/INTREQ/ADKCON, VPOSR/VHPOSR, chip IDs
 - [x] Interrupt priority decoding (IPL 1-6)
 - [x] Gayle ID probe
-- [x] Host unit tests (45 checks) and a self-test at boot
+- [x] Host unit tests and a self-test at boot
 
-## Milestone 2: run Kickstart code
+## Milestone 2: run ROM code (done)
 
-- [ ] MMU identity map with caches on (needed before anything is fast; also
-      lets us drop `-mstrict-align`)
-- [ ] 68EC020 interpreter. Options: write our own, or start from Musashi
-      (MIT licence, supports the 68EC020) and swap in our own later.
-- [ ] Exceptions and interrupt acknowledgement wired to `amiga_irq_level`
-- [ ] Copper and blitter (Kickstart uses both to draw the boot screen)
-- [ ] Goal: Kickstart reaches the "insert disk" animation, checked by dumping
-      chip RAM bitplanes over serial
+- [x] MMU identity map with caches on; EL2 to EL1 drop; U-Boot `go` safe
+- [x] 68EC020 from Musashi (MIT), generated opcode tables, small libc shim
+- [x] Autovectored interrupts from Paula's INTENA/INTREQ; RESET instruction
+- [x] Copper (line granularity, including the line-255 WAIT idiom)
+- [x] Blitter: area mode, shifts, masks, descending, fill, line mode, BZERO
+- [x] Bitplane renderer: 1-8 planes, lores/hires, EHB, HAM6/HAM8, dual
+      playfield, scroll, AGA palette with banks, BPLCON4, FMODE
+- [x] Extended ROM at `$E00000`; AROS boots to its boot screen
+- [x] 71 host unit checks, including a real 68k test program
 
-## Milestone 3: picture
+Known shortcuts to revisit: blits finish instantly, the copper and display
+work a line at a time (no mid-line effects), CPU timing ignores chip-bus
+contention, and Musashi's 68020 cycle counts are approximate.
 
+## Milestone 3: picture on THEA1200
+
+- [ ] Try a real Kickstart 3.x (needs someone with a ROM to report back)
 - [ ] H6 display: DE3 mixer + DesignWare HDMI, 720p50 (find out first whether
       the stock U-Boot already starts HDMI and leaves a framebuffer we can reuse)
-- [ ] AGA bitplanes (1-8 planes, HAM8, EHB, dual playfield), sprites, 24-bit palette
+- [ ] Sprites (the mouse pointer), interlace, superhires
 - [ ] Display on core 1, fed line by line from core 0
 
 ## Milestone 4: input and storage

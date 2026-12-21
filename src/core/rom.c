@@ -48,6 +48,10 @@ rom_status_t rom_check(const uint8_t *data, size_t size, rom_info_t *info)
         info->version     = (uint16_t)(data[12] << 8 | data[13]);
         info->revision    = (uint16_t)(data[14] << 8 | data[15]);
         info->name        = rom_name(info->version, info->revision);
+        static const char aros[] = "AROS";              /* AROS marks its ROMs at $18 */
+        int is_aros = 1;
+        for (int i = 0; i < 4; i++) if (data[0x18 + i] != (uint8_t)aros[i]) is_aros = 0;
+        if (is_aros) info->name = data[0x1D] == 'E' ? "AROS extended ROM" : "AROS ROM";
     }
     return ROM_OK;
 }

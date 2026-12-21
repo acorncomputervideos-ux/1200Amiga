@@ -7,6 +7,8 @@ void custom_reset(struct amiga *a)
     custom_t *c = &a->custom;
     *c = (custom_t){0};
     c->lof = 0x8000;
+    c->regs[R_BPLCON3 >> 1] = 0x0C00;         /* PF2OF = 3: playfield 2 at colour 8 */
+    c->copper.state = 2;                      /* halted until DMA starts it         */
 }
 
 /* Registers with SET/CLR semantics: bit 15 chooses set (1) or clear (0). */
@@ -19,7 +21,7 @@ uint16_t custom_read(struct amiga *a, uint32_t reg)
 {
     custom_t *c = &a->custom;
     switch (reg & 0x1FE) {
-    case R_DMACONR: return c->dmacon;
+    case R_DMACONR: return c->dmacon;         /* BBUSY never set: blits are instant */
     case R_VPOSR:
         return (uint16_t)(c->lof | ALICE_ID_PAL << 8 | ((c->vpos >> 8) & 7));
     case R_VHPOSR:
@@ -40,8 +42,50 @@ void custom_write(struct amiga *a, uint32_t reg, uint16_t v)
     custom_t *c = &a->custom;
     reg &= 0x1FE;
     c->regs[reg >> 1] = v;
+    /* Bitplane and blitter pointers: high word bits 20-16, low word bits 15-1. */
+    if (reg >= R_BPL1PTH && reg < R_BPL1PTH + 32) {
+        uint32_t *pt = &c->bplpt[(reg - R_BPL1PTH) >> 2];
+        *pt = (reg & 2) ? ((*pt & 0x1F0000) | (v & 0xFFFE)) : ((*pt & 0xFFFF) | (uint32_t)(v & 0x1F) << 16);
+        return;
+    }
+    if (reg >= 0x048 && reg < 0x058) {        /* BLTCPT, BLTBPT, BLTAPT, BLTDPT */
+        static const uint8_t chan[4] = {2, 1, 0, 3};
+        uint32_t *pt = &c->bltpt[chan[(reg - 0x048) >> 2]];
+        *pt = (reg & 2) ? ((*pt & 0x1F0000) | (v & 0xFFFE)) : ((*pt & 0xFFFF) | (uint32_t)(v & 0x1F) << 16);
+        return;
+    }
+    if (reg >= 0x180 && reg < 0x1C0) { display_write_color(c, reg, v); return; }
+
     switch (reg) {
-    case R_DMACON: c->dmacon = setclr(c->dmacon, v) & 0x07FF; break;
+    case R_DMACON:
+        c->dmacon = (uint16_t)((setclr(c->dmacon, v) & 0x07FF) | (c->dmacon & DMA_BZERO));
+        break;
+    case 0x058:                               /* BLTSIZE: start an OCS-size blit */
+        blitter_start(a, (v >> 6) ? (v >> 6) : 1024, (v & 0x3F) ? (v & 0x3F) : 64);
+        break;
+    case 0x05C: c->blt_sizv = v & 0x7FFF; break;   /* BLTSIZV */
+    case 0x05E:                               /* BLTSIZH: start an ECS-size blit */
+        blitter_start(a, c->blt_sizv ? c->blt_sizv : 0x8000, (v & 0x7FF) ? (v & 0x7FF) : 0x800);
+        break;
+    case 0x05A:                               /* BLTCON0L: minterm only */
+        c->regs[R_BLTCON0 >> 1] = (uint16_t)((c->regs[R_BLTCON0 >> 1] & 0xFF00) | (v & 0xFF));
+        break;
+    case 0x060: c->bltmod[2] = (int16_t)(v & 0xFFFE); break;
+    case 0x062: c->bltmod[1] = (int16_t)(v & 0xFFFE); break;
+    case 0x064: c->bltmod[0] = (int16_t)(v & 0xFFFE); break;
+    case 0x066: c->bltmod[3] = (int16_t)(v & 0xFFFE); break;
+    case 0x070: c->bltdat[2] = v; break;
+    case 0x072: c->bltdat[1] = v; break;
+    case 0x074: c->bltdat[0] = v; break;
+    case 0x080: c->copper.lc1 = (c->copper.lc1 & 0xFFFF) | (uint32_t)(v & 0x1F) << 16; break;
+    case 0x082: c->copper.lc1 = (c->copper.lc1 & 0x1F0000) | (v & 0xFFFE); break;
+    case 0x084: c->copper.lc2 = (c->copper.lc2 & 0xFFFF) | (uint32_t)(v & 0x1F) << 16; break;
+    case 0x086: c->copper.lc2 = (c->copper.lc2 & 0x1F0000) | (v & 0xFFFE); break;
+    case R_COPJMP1: copper_jump(a, 1); break;
+    case R_COPJMP2: copper_jump(a, 2); break;
+    case R_DIWSTRT:
+    case R_DIWSTOP: c->diwhigh_valid = 0; display_update_diw(c); break;
+    case R_DIWHIGH: c->diwhigh_valid = 1; display_update_diw(c); break;
     case R_INTENA: c->intena = setclr(c->intena, v); amiga_update_irq(a); break;
     case R_INTREQ: c->intreq = setclr(c->intreq, v) & 0x3FFF; amiga_update_irq(a); break;
     case R_ADKCON: c->adkcon = setclr(c->adkcon, v); break;

@@ -202,6 +202,135 @@ static void test_frame(amiga_t *a)
     CHECK(id == GAYLE_ID);
 }
 
+static uint16_t chip16(uint32_t addr) { return (uint16_t)(chip[addr] << 8 | chip[addr + 1]); }
+static void put16(uint32_t addr, uint16_t v) { chip[addr] = v >> 8; chip[addr + 1] = (uint8_t)v; }
+static void wreg(amiga_t *a, uint32_t reg, uint16_t v) { bus_write16(a, 0xDFF000 + reg, v); }
+static void wptr(amiga_t *a, uint32_t reg, uint32_t v) { wreg(a, reg, v >> 16); wreg(a, reg + 2, (uint16_t)v); }
+
+static void blit_setup(amiga_t *a, uint16_t con0, uint16_t con1)
+{
+    wreg(a, 0x040, con0); wreg(a, 0x042, con1);
+    wreg(a, 0x044, 0xFFFF); wreg(a, 0x046, 0xFFFF);
+    for (uint32_t r = 0x060; r <= 0x066; r += 2) wreg(a, r, 0);
+}
+
+/* A line from the top-left of a 40-byte-wide plane, going right (x major)
+ * and down, set up as in the Hardware Reference Manual. */
+static void draw_line(amiga_t *a, uint32_t plane, int dmax, int dmin)
+{
+    int16_t apt = (int16_t)(4 * dmin - 2 * dmax);
+    blit_setup(a, 0x0B00 | 0xCA, (uint16_t)(0x10 | 1 | (apt < 0 ? 0x40 : 0)));  /* SUD, LINE, SIGN */
+    wreg(a, 0x074, 0x8000); wreg(a, 0x072, 0xFFFF);        /* brush, solid texture */
+    wptr(a, 0x050, (uint32_t)(uint16_t)apt);
+    wreg(a, 0x064, (uint16_t)(4 * (dmin - dmax)));
+    wreg(a, 0x062, (uint16_t)(4 * dmin));
+    wreg(a, 0x060, 40); wreg(a, 0x066, 40);
+    wptr(a, 0x048, plane); wptr(a, 0x054, plane);
+    wreg(a, 0x058, (uint16_t)((dmax + 1) << 6 | 2));
+}
+
+static void test_blitter(amiga_t *a)
+{
+    memset(chip, 0, sizeof chip);
+    amiga_init(a, chip, rom, sizeof rom);
+
+    /* Ascending copy, A shifted right by 4: $F00F0FF0 -> $0F00F0FF. */
+    put16(0x2000, 0xF00F); put16(0x2002, 0x0FF0);
+    blit_setup(a, 0x4000 | 0x0900 | 0xF0, 0);              /* ASH=4, USEA|USED, D=A */
+    wptr(a, 0x050, 0x2000); wptr(a, 0x054, 0x3000);
+    wreg(a, 0x058, 1 << 6 | 2);
+    CHECK(chip16(0x3000) == 0x0F00 && chip16(0x3002) == 0xF0FF);
+    CHECK(a->custom.intreq & INT_BLIT);
+    CHECK(!(bus_read16(a, 0xDFF002) & DMA_BZERO));
+
+    /* Descending copy, shifted left by 4: $F00F0FF0 -> $00F0FF00. */
+    blit_setup(a, 0x4000 | 0x0900 | 0xF0, 0x0002);
+    wptr(a, 0x050, 0x2002); wptr(a, 0x054, 0x3012);
+    wreg(a, 0x058, 1 << 6 | 2);
+    CHECK(chip16(0x3010) == 0x00F0 && chip16(0x3012) == 0xFF00);
+
+    /* First/last word masks and the C channel: D = A ? B : C. */
+    put16(0x2000, 0xFFFF); put16(0x2002, 0xFFFF);
+    put16(0x2100, 0x1234); put16(0x2102, 0x5678);
+    put16(0x2200, 0xAAAA); put16(0x2202, 0xAAAA);
+    blit_setup(a, 0x0F00 | 0xCA, 0);
+    wreg(a, 0x044, 0x00FF); wreg(a, 0x046, 0xFF00);
+    wptr(a, 0x050, 0x2000); wptr(a, 0x04C, 0x2100); wptr(a, 0x048, 0x2200); wptr(a, 0x054, 0x3020);
+    wreg(a, 0x058, 1 << 6 | 2);
+    CHECK(chip16(0x3020) == 0xAA34 && chip16(0x3022) == 0x56AA);
+
+    /* Inclusive and exclusive fill of the outline bits 4 and 11. */
+    put16(0x2000, 0x0810);
+    blit_setup(a, 0x0900 | 0xF0, 0x0002 | 0x0008);         /* DESC | IFE */
+    wptr(a, 0x050, 0x2000); wptr(a, 0x054, 0x3030);
+    wreg(a, 0x058, 1 << 6 | 1);
+    CHECK(chip16(0x3030) == 0x0FF0);
+    blit_setup(a, 0x0900 | 0xF0, 0x0002 | 0x0010);         /* DESC | EFE */
+    wptr(a, 0x050, 0x2000); wptr(a, 0x054, 0x3032);
+    wreg(a, 0x058, 1 << 6 | 1);
+    CHECK(chip16(0x3032) == 0x07F0);
+
+    /* A zero result sets BZERO. */
+    blit_setup(a, 0x0100 | 0x00, 0);                       /* D = 0 */
+    wptr(a, 0x054, 0x3040);
+    wreg(a, 0x058, 1 << 6 | 1);
+    CHECK(bus_read16(a, 0xDFF002) & DMA_BZERO);
+
+    /* Lines: a 16-pixel horizontal line and an 8-pixel diagonal. */
+    const uint32_t plane = 0x4000;
+    memset(chip + plane, 0, 40 * 20);
+    draw_line(a, plane, 15, 0);
+    CHECK(chip16(plane) == 0xFFFF && chip16(plane + 2) == 0 && chip16(plane + 40) == 0);
+    memset(chip + plane, 0, 40 * 20);
+    draw_line(a, plane, 7, 7);
+    int diag_ok = 1;
+    for (int i = 0; i < 8; i++) diag_ok &= chip16(plane + i * 40) == (uint16_t)(0x8000 >> i);
+    CHECK(diag_ok && chip16(plane + 8 * 40) == 0);
+}
+
+/* Copper colour split and a one-plane lores picture, checked in the framebuffer. */
+static void test_display(amiga_t *a)
+{
+    static uint32_t fb[DISPLAY_W * DISPLAY_H];
+    memset(chip, 0, sizeof chip);
+    amiga_init(a, chip, rom, sizeof rom);
+    a->framebuffer = fb;
+
+    uint32_t cl = 0x5000, p = cl;
+    #define COP(x, y) (put16(p, x), put16(p + 2, y), p += 4)
+    COP(0x0180, 0x0F00);               /* COLOR00 red          */
+    COP(0x0182, 0x0FFF);               /* COLOR01 white        */
+    COP(0x0100, 0x1200);               /* BPLCON0: 1 plane     */
+    COP(0x00E0, 0x0000); COP(0x00E2, 0x6000);   /* BPL1PT = $6000 */
+    COP(0x6401, 0xFFFE);               /* WAIT line 100        */
+    COP(0x0180, 0x00F0);               /* COLOR00 green        */
+    COP(0xFFDF, 0xFFFE);               /* WAIT end of line 255 */
+    COP(0x0A01, 0xFFFE);               /* WAIT line 256+10     */
+    COP(0x0180, 0x000F);               /* COLOR00 blue         */
+    COP(0xFFFF, 0xFFFE);
+    #undef COP
+    for (int i = 0; i < 256; i++) put16(0x6000 + (uint32_t)i * 40, 0xF000);   /* 4 pixels per line */
+
+    wptr(a, 0x080, cl);
+    wreg(a, R_DIWSTRT, 0x2C81); wreg(a, R_DIWSTOP, 0x2CC1);
+    wreg(a, R_DDFSTRT, 0x0038); wreg(a, R_DDFSTOP, 0x00D0);
+    wreg(a, R_DMACON, 0x8000 | DMA_EN | DMA_COP | DMA_BPL);
+    amiga_run_frame(a);
+    amiga_run_frame(a);
+
+    #define PIX(line, lores_x) fb[((line) - DISPLAY_Y0) * DISPLAY_W + ((lores_x) - DISPLAY_X0) * 2]
+    CHECK(PIX(50, 0x60) == 0xFF0000);          /* border above the split  */
+    CHECK(PIX(150, 0x60) == 0x00FF00);         /* after WAIT line 100     */
+    CHECK(PIX(270, 0x60) == 0x0000FF);         /* after the line-255 trick */
+    CHECK(PIX(50, 0x81) == 0xFFFFFF);          /* first 4 pixels: colour 1 */
+    CHECK(PIX(50, 0x84) == 0xFFFFFF);
+    CHECK(PIX(50, 0x85) == 0xFF0000);          /* then colour 0            */
+    CHECK(PIX(43, 0x81) == 0xFF0000);          /* above the display window */
+    CHECK(a->custom.bplpt[0] == 0x6000 + 256 * 40);   /* 20 words x 256 lines */
+    #undef PIX
+    a->framebuffer = NULL;
+}
+
 int main(void)
 {
     static amiga_t a;
@@ -212,6 +341,8 @@ int main(void)
     test_custom(&a);
     test_cia(&a);
     test_frame(&a);
+    test_blitter(&a);
+    test_display(&a);
     test_cpu(&a);
     printf("%d/%d checks passed\n", total - failures, total);
     return failures ? EXIT_FAILURE : EXIT_SUCCESS;

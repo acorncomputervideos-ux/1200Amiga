@@ -15,11 +15,14 @@
 +-------------------------------+------------------------------+
 | core/  (portable C, no I/O)   | platform/  (one per target)  |
 |  memory.c   24-bit bus        |  h6/        THEA1200          |
-|  custom.c   Alice/Lisa/Paula  |  qemu-virt/ development       |
-|  cia.c      2x 8520           |  host/      Linux tests       |
-|  gayle.c    IDE/PCMCIA/ID     |  common/    AArch64 entry,    |
-|  rom.c      Kickstart checks  |             timer, link map   |
-|  (cpu)      68EC020, to come  |                               |
+|  cpu.c      Musashi 68EC020   |  qemu-virt/ development       |
+|  custom.c   register file     |  host/      Linux tests       |
+|  copper.c   copper            |  common/    AArch64 entry,    |
+|  blitter.c  blitter           |             MMU, timer, link  |
+|  display.c  Lisa: bitplanes   |                               |
+|  cia.c      2x 8520           |  libc/      for Musashi       |
+|  gayle.c    IDE/PCMCIA/ID     |                               |
+|  rom.c      Kickstart checks  |                               |
 +-------------------------------+------------------------------+
 ```
 
@@ -31,13 +34,27 @@ is given, so every piece of chipset behaviour can be unit-tested on a PC
 
 | Part        | Emulation                                                  |
 |-------------|------------------------------------------------------------|
-| CPU         | 68EC020 at 14.18 MHz, 24-bit addresses (to come)           |
+| CPU         | 68EC020 at 14.18 MHz, 24-bit addresses (Musashi)           |
 | Chip RAM    | 2 MB at `$000000`; ROM overlays `$0` until CIA-A PA0 drops |
 | Kickstart   | 512 KB at `$F80000` (a 256 KB ROM is mirrored)             |
+| Extended ROM | optional 512 KB at `$E00000` (AROS)                       |
 | CIA-A / B   | `$BFE001` odd bytes, INT2 / `$BFD000` even bytes, INT6     |
 | Custom      | `$DFF000`; Alice ID `$22` (PAL), Lisa ID `$F8`             |
 | Gayle       | ID `$D0` at `$DE1000`; IDE at `$DA0000`                    |
 | Timing      | 313 lines x 227 colour clocks, E clock = CPU / 20          |
+
+## Frame loop
+
+Everything currently runs on core 0, one raster line at a time:
+
+1. At line 0 the copper restarts at COP1LC; it then runs until it reaches a
+   WAIT for a later line.
+2. The CPU runs for one line's worth of cycles (908 at 14 MHz). Writes to
+   INTENA/INTREQ end its timeslice, so interrupt changes are seen before
+   its next instruction.
+3. CIA timers advance by the E-clock ticks of that line.
+4. The display renders the line into the framebuffer.
+5. VERTB, CIA interrupts and the TOD clocks are updated.
 
 ## Planned use of the four Cortex-A53 cores
 
@@ -48,9 +65,9 @@ is given, so every piece of chipset behaviour can be unit-tested on a PC
 | 2    | Paula audio mixing and resampling to the HDMI/I2S rate           |
 | 3    | USB host (keyboard, mouse, gamepad), storage, floppy/IDE images  |
 
-Cores talk through single-producer/single-consumer ring buffers in shared
-memory. That needs the MMU on with caches enabled (inner-shareable,
-write-back), which is milestone 2.
+Cores will talk through single-producer/single-consumer ring buffers in
+shared memory. The MMU is already on with DRAM mapped inner-shareable
+write-back, which that needs.
 
 ## Hardware notes: Allwinner H6
 
@@ -74,5 +91,7 @@ register sequences the datasheet leaves out.
 * **Loaded by U-Boot, never flashed.** The stock firmware stays intact, and
   firmware updates on this machine are irreversible.
 * **ROM at a fixed address** until there is a USB storage driver.
-* **Interpreter before JIT.** A correct, tested interpreter is the reference
-  the JIT will be checked against.
+* **Musashi before a JIT.** A correct, widely used interpreter is the
+  reference a later AArch64 JIT will be checked against.
+* **Line-granular chipset first.** Enough for the OS and most games;
+  cycle-exact copper/blitter timing can come behind the same interfaces.

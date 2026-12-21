@@ -2,7 +2,8 @@
 #
 #   make            build the THEA1200 image   -> build/h6/amiga1200.bin
 #   make qemu       build for QEMU virt        -> build/qemu/amiga1200.elf
-#   make run-qemu   build and boot it in QEMU (ROM=path/to/kick.rom optional)
+#   make run-qemu   build and boot it in QEMU
+#                   (ROM=kick.rom and EXT_ROM=ext.rom optional, e.g. AROS's)
 #   make test       build and run the host unit tests
 #   make host       build the Linux host binary -> build/host/amiga1200
 
@@ -27,8 +28,8 @@ WARN     := -Wall -Wextra -Wshadow -Wstrict-prototypes
 INCLUDES := -I$(MUSASHI) -I$(GEN)
 BM_CFLAGS := --target=aarch64-none-elf -mcpu=cortex-a53 \
              -ffreestanding -fno-builtin -fno-stack-protector -fno-pic \
-             -isystem src/libc/include $(INCLUDES) -O2 -g -std=gnu11
-HOST_CFLAGS := $(INCLUDES) -O2 -g -std=gnu11 -fsanitize=address
+             -isystem src/libc/include $(INCLUDES) -O2 -g -std=gnu11 -MMD -MP
+HOST_CFLAGS := $(INCLUDES) -O2 -g -std=gnu11 -fsanitize=address -MMD -MP
 
 # Our code gets full warnings (and UBSan on the host); Musashi is built as is.
 ours = $(if $(filter third_party/% build/%,$(1)),-w,$(WARN) $(2))
@@ -65,7 +66,9 @@ qemu: build/qemu/amiga1200.elf
 
 , := ,
 ROM ?=
-QEMU_ROM := $(if $(ROM),-device loader$(,)file=$(ROM)$(,)addr=0x48000000$(,)force-raw=on)
+EXT_ROM ?=
+QEMU_ROM := $(if $(ROM),-device loader$(,)file=$(ROM)$(,)addr=0x48000000$(,)force-raw=on) \
+            $(if $(EXT_ROM),-device loader$(,)file=$(EXT_ROM)$(,)addr=0x48080000$(,)force-raw=on)
 run-qemu: build/qemu/amiga1200.elf
 	qemu-system-aarch64 -machine virt -cpu cortex-a53 -m 512M -nographic \
 	    -kernel $< $(QEMU_ROM)
@@ -87,6 +90,8 @@ build/host/mkfakerom: build/host/tools/mkfakerom.o build/host/src/core/rom.o
 host: build/host/amiga1200 build/host/mkfakerom
 test: build/host/test_core
 	./build/host/test_core
+
+-include $(shell find build -name '*.d' 2>/dev/null)
 
 clean:
 	rm -rf build
