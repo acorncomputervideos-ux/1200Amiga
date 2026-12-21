@@ -16,8 +16,9 @@ The H6 UART0 (115200 8N1, **3.3 V**) is the console that the community has used
 to reach U-Boot and a root shell. Connect a 3.3 V USB-serial adapter (TX, RX,
 GND only; do not connect its VCC). A 5 V adapter can damage the SoC.
 
-Power on and press a key during U-Boot's autoboot countdown to get the `=>`
-prompt.
+Hold `s` while powering on to stop U-Boot at its `=>` prompt (this is how the
+community [thea1200_dump](https://github.com/DIYTechnologist/thea1200_dump)
+project gets there; it uses 115200 8N1 with no flow control).
 
 ## 2. Load and start
 
@@ -92,7 +93,8 @@ All checks passed. Halting.
 
 With a ROM it runs for 12 seconds of A1200 time (enough for Kickstart 3.x
 to reach its "insert disk" screen), or 90 seconds with a disk, printing the
-speed every 4 seconds, then the CPU registers and the drive's position. There is no HDMI output yet.
+speed every 4 seconds, then the CPU registers and the drive's position.
+There is no HDMI output yet.
 
 Then power-cycle the machine.
 
