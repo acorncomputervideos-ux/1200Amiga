@@ -13,6 +13,7 @@
 
 #include "cia.h"
 #include "custom.h"
+#include "floppy.h"
 #include "gayle.h"
 
 #define CHIP_RAM_SIZE   (2u * 1024u * 1024u)   /* A1200: 2 MB chip RAM      */
@@ -45,6 +46,7 @@ typedef struct amiga {
     cia_t    cia_a;                   /* $BFE001, odd bytes, INT2          */
     cia_t    cia_b;                   /* $BFD000, even bytes, INT6         */
     gayle_t  gayle;
+    floppy_t df0;
 
     uint32_t      *framebuffer;       /* DISPLAY_W x DISPLAY_H, or NULL    */
 

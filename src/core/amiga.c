@@ -23,6 +23,7 @@ void amiga_reset_chips(amiga_t *a)
     cia_reset(&a->cia_a);
     cia_reset(&a->cia_b);
     gayle_reset(&a->gayle);
+    floppy_reset(&a->df0);
     a->eclock_accum = 0;
     amiga_update_irq(a);
 }

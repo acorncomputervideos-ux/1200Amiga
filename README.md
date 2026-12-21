@@ -8,16 +8,18 @@ The aim is to use all four cores and avoid the stock firmware's Linux, SDL and
 32-bit Amiberry-Lite layers, so demanding AGA titles run at a steady 50 Hz.
 
 > **Status: milestone 2.** The 68EC020 (Musashi), copper, blitter and an
-> AGA bitplane renderer run Amiga ROM code: the free AROS Kickstart
-> replacement boots to its "waiting for bootable media" screen, on the host
-> and on the bare-metal image in QEMU. There is **no HDMI output, sound,
-> input or disk yet**, so on THEA1200 itself you only see serial-console
+> AGA bitplane renderer run real ROMs: **Kickstart 3.0 (39.106) and 3.1
+> (40.69) reach their "insert disk" animation**, and the free AROS ROM
+> reaches its "waiting for bootable media" screen, both on the host and on
+> the bare-metal image in QEMU. There is **no HDMI output, sound, input or
+> disk images yet**, so on THEA1200 itself you only see serial-console
 > output so far. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ![AROS boot screen rendered by the emulator](docs/images/aros-boot.png)
 
-*AROS 46.12 after 5 seconds of emulated time, rendered by the emulator
-(`build/host/amiga1200 -s shot.ppm aros-rom.bin aros-ext.bin`).*
+*AROS 46.12 after 12 seconds of emulated time, rendered by the emulator
+(`build/host/amiga1200 -s shot.ppm aros-rom.bin aros-ext.bin`). Kickstart
+screenshots aren't included because the ROM artwork is Commodore's.*
 
 ## Building
 

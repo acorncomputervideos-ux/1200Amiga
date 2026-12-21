@@ -23,7 +23,10 @@
 - [x] Bitplane renderer: 1-8 planes, lores/hires, EHB, HAM6/HAM8, dual
       playfield, scroll, AGA palette with banks, BPLCON4, FMODE
 - [x] Extended ROM at `$E00000`; AROS boots to its boot screen
-- [x] 71 host unit checks, including a real 68k test program
+- [x] Empty DF0 (select, motor, stepping, /TK0, /CHNG) and a floating IDE
+      bus, so Kickstart's trackdisk and scsi.device find no disk or drive
+- [x] Kickstart 3.0 and 3.1 reach the "insert disk" animation
+- [x] 78 host unit checks, including a real 68k test program
 
 Known shortcuts to revisit: blits finish instantly, the copper and display
 work a line at a time (no mid-line effects), CPU timing ignores chip-bus
@@ -31,7 +34,6 @@ contention, and Musashi's 68020 cycle counts are approximate.
 
 ## Milestone 3: picture on THEA1200
 
-- [ ] Try a real Kickstart 3.x (needs someone with a ROM to report back)
 - [ ] H6 display: DE3 mixer + DesignWare HDMI, 720p50 (find out first whether
       the stock U-Boot already starts HDMI and leaves a framebuffer we can reuse)
 - [ ] Sprites (the mouse pointer), interlace, superhires

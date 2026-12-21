@@ -47,6 +47,8 @@ static void note_unmapped(struct amiga *a, uint32_t addr, int write)
 static uint8_t cia_bus_read(struct amiga *a, uint32_t addr)
 {
     int reg = (addr >> 8) & 0xF;
+    /* Drive status lines (PA2-PA5) come from DF0; the fire buttons stay up. */
+    a->cia_a.in_a = floppy_status(&a->df0);
     if ((addr & 1) && !(addr & 0x1000)) return cia_read(&a->cia_a, reg);
     if (!(addr & 1) && !(addr & 0x2000)) return cia_read(&a->cia_b, reg);
     return 0xFF;
@@ -56,7 +58,10 @@ static void cia_bus_write(struct amiga *a, uint32_t addr, uint8_t v)
 {
     int reg = (addr >> 8) & 0xF;
     if ((addr & 1) && !(addr & 0x1000)) cia_write(&a->cia_a, reg, v);
-    else if (!(addr & 1) && !(addr & 0x2000)) cia_write(&a->cia_b, reg, v);
+    else if (!(addr & 1) && !(addr & 0x2000)) {
+        cia_write(&a->cia_b, reg, v);
+        if (reg == CIA_PRB || reg == CIA_DDRB) floppy_control(&a->df0, cia_port_b(&a->cia_b));
+    }
 }
 
 uint8_t bus_read8(struct amiga *a, uint32_t addr)

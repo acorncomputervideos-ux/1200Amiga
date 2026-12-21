@@ -200,6 +200,29 @@ static void test_frame(amiga_t *a)
     uint8_t id = 0;
     for (int i = 0; i < 8; i++) id = (uint8_t)(id << 1 | (bus_read8(a, 0xDE1000) >> 7));
     CHECK(id == GAYLE_ID);
+
+    /* No IDE drive: the status register floats high (BSY and DRDY set). */
+    CHECK(bus_read8(a, 0xDA201C) == 0xFF);
+}
+
+/* DF0 with no disk, driven through CIA-B port B and read on CIA-A port A. */
+static void test_floppy(amiga_t *a)
+{
+    amiga_reset(a);
+    bus_write8(a, 0xBFD300, 0xFF);                 /* CIA-B DDRB: all outputs */
+    bus_write8(a, 0xBFD100, 0xFF);                 /* nothing selected        */
+    CHECK((bus_read8(a, 0xBFE001) & 0x3C) == 0x3C);
+    bus_write8(a, 0xBFD100, 0x77);                 /* /SEL0 and /MTR low      */
+    uint8_t pra = bus_read8(a, 0xBFE001);
+    CHECK(!(pra & 0x04));                          /* /CHNG: no disk          */
+    CHECK(!(pra & 0x10));                          /* /TK0: head at track 0   */
+    CHECK(!(pra & 0x20));                          /* /RDY: motor running     */
+    bus_write8(a, 0xBFD100, 0x74);                 /* DIR=0 (inwards), /STEP low */
+    bus_write8(a, 0xBFD100, 0x75);                 /* /STEP rises: one step in   */
+    CHECK(a->df0.cylinder == 1 && (bus_read8(a, 0xBFE001) & 0x10));
+    bus_write8(a, 0xBFD100, 0x76);                 /* DIR=1 (outwards), /STEP low */
+    bus_write8(a, 0xBFD100, 0x77);
+    CHECK(a->df0.cylinder == 0 && !(bus_read8(a, 0xBFE001) & 0x10));
 }
 
 static uint16_t chip16(uint32_t addr) { return (uint16_t)(chip[addr] << 8 | chip[addr + 1]); }
@@ -341,6 +364,7 @@ int main(void)
     test_custom(&a);
     test_cia(&a);
     test_frame(&a);
+    test_floppy(&a);
     test_blitter(&a);
     test_display(&a);
     test_cpu(&a);

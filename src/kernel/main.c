@@ -100,11 +100,11 @@ static int run_builtin_test(amiga_t *a)
 
 static void run_kickstart(amiga_t *a)
 {
-    kputs("\nRunning Kickstart for 5 s of A1200 time...\n");
-    for (int second = 1; second <= 5; second++) {
-        uint64_t us = run_frames(a, 50);
-        kprintf("  t=%ds", second);
-        report_speed(50, us);
+    kputs("\nRunning the ROM for 12 s of A1200 time...\n");
+    for (int second = 4; second <= 12; second += 4) {
+        uint64_t us = run_frames(a, 200);
+        kprintf("  t=%2ds", second);
+        report_speed(200, us);
     }
     const custom_t *c = &a->custom;
     kprintf("  DMACON=$%04x INTENA=$%04x BPLCON0=$%04x blits=%u unmapped reads=%u writes=%u\n",

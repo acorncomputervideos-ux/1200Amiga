@@ -13,7 +13,11 @@ uint8_t gayle_read8(gayle_t *g, uint32_t addr)
         g->id_shift = (uint8_t)((g->id_shift + 1) & 7);
         return bit;
     }
-    /* IDE status register ($DA2000 + 7*4): 0 = no drive answering, not busy. */
+    /* IDE task file ($DA0000-$DA3FFF): with no drive attached the bus floats
+     * high, so status reads $FF (BSY and DRDY both set), which is how
+     * scsi.device tells "no drive" from "drive still spinning up". */
+    if ((addr & 0xFFC000) == 0xDA0000) return 0xFF;
+    /* Gayle status, interrupt and config registers: nothing pending. */
     return 0;
 }
 

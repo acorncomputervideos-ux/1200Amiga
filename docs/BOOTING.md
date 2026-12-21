@@ -77,8 +77,9 @@ Running the built-in 68k test program for 1 s of A1200 time...
 All checks passed. Halting.
 ```
 
-With a ROM it runs for 5 seconds of A1200 time, printing the speed each
-second, then the CPU registers. There is no HDMI output yet.
+With a ROM it runs for 12 seconds of A1200 time (enough for Kickstart 3.x
+to reach its "insert disk" screen), printing the speed every 4 seconds,
+then the CPU registers. There is no HDMI output yet.
 
 Then power-cycle the machine.
 
