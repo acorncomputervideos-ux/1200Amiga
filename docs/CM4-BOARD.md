@@ -17,7 +17,7 @@ Status: an idea on paper. Nothing has been built, measured or tested.
 | Pi4000 starts on a CM4 | named in its source and `config.txt`, picture seen there by its authors; not tried here | source |
 | **Pi4000 has no USB on a CM4 yet** | its Pi 4 driver only knows the Pi 4's extra USB chip (VL805), which a CM4 does not have | `machine/arm/bm_xhci.c` |
 | The CM4 has one USB 2.0 port of its own | with `otg_mode=1` an xHCI controller drives it | [config.txt](https://www.raspberrypi.com/documentation/computers/config_txt.html), [CM4 datasheet](https://datasheets.raspberrypi.com/cm4/cm4-datasheet.pdf) |
-| The CM4 fits, just | 55 x 40 mm; the wide part of the board is about 64 x 60 mm, with screws, the ports and the plug for the lights around it. Measure before relying on it | datasheet; photo |
+| The CM4 fits | 55 x 40 mm; the wide part of the board is about 67 x 64 mm, with screws, the ports and the plug for the lights around it. Measure before relying on it | datasheet; photo |
 
 ## Parts of the board
 
@@ -32,7 +32,7 @@ Status: an idea on paper. Nothing has been built, measured or tested.
 | USB power | a current-limited switch per socket or pair | |
 | Power in | USB-C, 5 V 3 A, a 5.1 kohm resistor from each CC pin to ground | the CM4 wants 4.75 - 5.25 V and takes about 1.4 A under load; the rest is for USB devices |
 | Power button | to find out: is the original a latching switch or a push button? | latching: switches the 5 V. Push button: needs a small circuit |
-| Lights | the 5-wire plug: three lights and ground, by its labels | power and disk lights through transistors |
+| Lights | the 5-wire plug: LED1, LED2, LED3, GND and a supply (label hard to read) | power and disk lights through transistors |
 | Cooling | heatsink on the module; pads for a fan | |
 | For testing | pads for serial (GPIO14, 15), `nRPIBOOT`, `RUN_PG`, `GLOBAL_EN` | |
 
@@ -67,8 +67,8 @@ Each step answers a question before the next one costs money.
 
 1. **Pi 4 in the case, no board.** A normal Pi 4 with a Pi4000 card. Tells whether you
    like the result. Its sockets do not line up; use short extension leads.
-2. **Keyboard on a PC.** Find the four wires of the keyboard's plug, connect them to a USB
-   cable. Tells whether it is an ordinary USB keyboard, and which key sends what.
+2. **Keyboard on a PC.** Find the four signals of the keyboard's six-way ribbon cable (unplugged
+   from the main board), connect them to a USB cable. Check 5V and GND twice. Tells whether it is an ordinary USB keyboard, and which key sends what.
 3. **CM4 Lite on a CM4 IO Board.** Write and test the USB part.
 4. **Measure** (below), draw the outline, print it on paper at 1:1, then in 3D with the
    ports, and try it in the case.
@@ -85,11 +85,24 @@ With calipers, in mm. Take the board out; from its back left corner:
   the board; the openings in the case
 - power button: centre, height, and whether it stays pressed
 - height of the posts, and free space above and below the board
-- keyboard plug: number of pins, spacing, which pin is 5V, D-, D+, GND
+- keyboard plug: six contacts, probably 1 mm apart, four signals: which of them are 5V, D-,
+  D+, GND. The four round pads on the underside next to it are probably the same signals
 - light plug: number of pins, spacing, order
 
 A flatbed scan of the bare board next to a ruler gives most of the positions at once.
 
-Rough values, from the photo with the HDMI and USB sockets as a scale, for planning
-only: 141 x 60 mm, right part 42 mm deep; port centres from the left at 11 (power),
-29 (USB-C), 49 (HDMI), 74, 92, 111, 129 mm (USB).
+Values measured in a photo of the underside, with the USB sockets' standard size as the
+scale. About 1.5 mm off, so good for planning and a first paper copy, **not for ordering**.
+Millimetres; x from the left end, y from the back edge, seen from above with the ports
+towards you:
+
+| | x | y |
+|---|---|---|
+| Whole board | 145 | 64 |
+| Wide left part | 0 - 67 | to 64 |
+| Right part | 67 - 145 | to 44 |
+| Recess at the power button | 0 - 22 | 3 deep |
+| Screws | 2.6 / 6.4 / 63.2 / 71.3 / 125.0 | 5.3 / 61.1 / 60.9 / 17.6 / 17.9 |
+| Power button, USB-C, HDMI | 14 / 32.4 / 54 | back edge |
+| USB sockets | 78.7 / 97.5 / 116.5 / 135.1 | back edge |
+| USB socket inside | 102.8 | front edge of the right part |

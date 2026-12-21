@@ -37,8 +37,8 @@ Get `tools/thea1200_fel_check.py` and install what it needs:
    first, and do not touch the board more than needed.
 2. Look for a tiny push button on the main board. On the THEA500 Mini it is at the top
    right. In a photo of a THEA1200 board there is one next to the screw beside the white
-   5-wire plug, on the edge away from the ports, with a label that starts with "uBOOT"
-   (hard to read). **If you are not sure which one it is, stop and take a photo.** Never connect
+   5-wire plug, on the edge away from the ports, labelled "uBOOT/..." (the rest is hard to
+   read). **If you are not sure which one it is, stop and take a photo.** Never connect
    contacts with metal instead.
 3. Connect HDMI and the power supply. Not the USB cable yet.
 4. Hold the tiny button, switch on, count to three, let go.
@@ -54,7 +54,7 @@ Get `tools/thea1200_fel_check.py` and install what it needs:
    | Linux | `sudo python3 thea1200_fel_check.py` |
 
 6. Connect the USB cable: one end to the PC, the other to the THEA1200's USB socket
-   **next to HDMI**.
+   **next to HDMI**. The board labels it USB0, and USB 0 is the one the H6 uses for this mode.
 7. Windows only, if it says there is no driver: start [Zadig](https://zadig.akeo.ie),
    menu Options, List All Devices, choose the one with USB ID `1F3A EFE8`,
    WinUSB, Install Driver. **Only that one** - your mouse or keyboard would stop
