@@ -11,7 +11,11 @@
 
 uintptr_t frf_z3ram_phys = 0;
 uint32_t frf_z3ram_guest_base;
+#ifdef AGA_H6
+uint32_t  frf_z3ram_size = 64u * 1024u * 1024u;     /* of 512 MB in all */
+#else
 uint32_t  frf_z3ram_size = FRF_Z3RAM_BYTES;
+#endif
 
 /* Standard nibble-wired Autoconfig representation.
    Logical configuration:
@@ -69,6 +73,9 @@ static void * __attribute__((used, section(".boards.z3"))) frf_z3_board_ref = &f
 void frf_z3ram_configure(uint32_t mb)
 {
     int code;
+#ifdef AGA_H6       /* no more than mmu_init() found room for; the .uae asks for 128 MB */
+    if (mb > (frf_z3ram_size >> 20)) mb = frf_z3ram_size >> 20;
+#endif
     switch (mb) {
     case 16:  code = 0; break;
     case 32:  code = 1; break;

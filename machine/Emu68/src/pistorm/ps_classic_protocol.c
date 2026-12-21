@@ -60,6 +60,12 @@ volatile uint8_t gpio_lock;
 
 static void usleep(uint64_t delta)
 {
+#ifdef AGA_H6       /* no Raspberry Pi system timer */
+    uint64_t f, t0, t;
+    asm volatile("mrs %0, CNTFRQ_EL0; mrs %1, CNTPCT_EL0":"=r"(f), "=r"(t0));
+    do asm volatile("isb; mrs %0, CNTPCT_EL0":"=r"(t)); while (t - t0 < delta * f / 1000000);
+    return;
+#endif
     uint64_t hi = LE32(*(volatile uint32_t*)0xf2003008);
     uint64_t lo = LE32(*(volatile uint32_t*)0xf2003004);
     uint64_t t1, t2;

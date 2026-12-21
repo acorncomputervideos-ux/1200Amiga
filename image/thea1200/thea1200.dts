@@ -1,0 +1,25 @@
+/* The device tree built into the THEA1200 kernel (machine/arm/h6.c). Only what
+ * Emu68 reads: memory and the initramfs. scripts/build-kernel.sh fills in
+ * linux,initrd-end. Memory layout: machine/arm/h6.h, docs/THEA1200.md.
+ *
+ * Block order matters: the first one also gives the Amiga's Chip RAM and
+ * graphics memory, the last one the JIT cache, the kernel and Zorro III RAM. */
+/dts-v1/;
+/ {
+	#address-cells = <1>;
+	#size-cells = <1>;
+	model = "THEA1200 (Allwinner H6)";
+	compatible = "allwinner,sun50i-h6";
+
+	chosen {
+		bootargs = "aga.nohdmiaudio";
+		linux,initrd-start = <0x41000000>;
+		linux,initrd-end = <0x41100000>;
+	};
+	memory {
+		device_type = "memory";
+		reg = <0x4b000000 0x05000000>,	/*  80 MB */
+		      <0x41000000 0x07000000>,	/* 112 MB */
+		      <0x54000000 0x0c000000>;	/* 192 MB */
+	};
+};

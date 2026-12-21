@@ -5,6 +5,9 @@
  */
 #ifndef PI500_START_H
 #define PI500_START_H
+#ifdef AGA_H6
+#include "h6_start.h"
+#else
 #include "pi500.h"
 
 /* as a Pi 4, with 40 bit physical addresses */
@@ -195,4 +198,5 @@ PI500_SIGN \
 "       dsb     sy                  \n" \
 "       ldr     x10, =pi500_vectors \n" \
 "       msr     VBAR_EL1, x10       \n"
+#endif /* AGA_H6 */
 #endif

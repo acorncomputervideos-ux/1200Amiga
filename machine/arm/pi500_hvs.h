@@ -17,7 +17,7 @@
 #undef  REG_DISPLACT1
 #define REG_DISPLIST1     (P5_CHANNEL + 0x10)
 #define REG_DISPSTAT1     (P5_CHANNEL + 0x18)
-#ifdef PI500_QEMU   /* plain memory there: a list asked for counts as taken at once */
+#if defined(PI500_QEMU) || defined(PI500_QEMU_LISTS)   /* plain memory there: a list asked for counts as taken at once */
 #define REG_DISPLACT1     REG_DISPLIST1
 #else
 #define REG_DISPLACT1     (P5_CHANNEL + 0x1c)

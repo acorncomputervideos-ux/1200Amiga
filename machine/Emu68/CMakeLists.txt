@@ -550,7 +550,30 @@ if(AGA_PISTORM)
     if(AGA_PI5)
         target_compile_definitions(Emu68.elf PRIVATE AGA_PI5=1)
         target_include_directories(Emu68.elf PRIVATE ${AGA_PISTORM}/arm)
-        target_sources(Emu68.elf PRIVATE ${AGA_PISTORM}/arm/pi500.c)
+        # AGA_H6: the THEA1200 kernel (docs/THEA1200.md) - the Pi 500's hooks,
+        # another board behind them
+        option(AGA_H6 "AGA-PISTORM: the THEA1200 kernel (Allwinner H6)" OFF)
+        option(AGA_H6_QEMU "AGA-PISTORM: the THEA1200 kernel for QEMU's virt machine" OFF)
+        if(AGA_H6)
+            set(AGA_H6_DTB "" CACHE FILEPATH "device tree built into the kernel")
+            target_compile_definitions(Emu68.elf PRIVATE AGA_H6=1)
+            target_sources(Emu68.elf PRIVATE ${AGA_PISTORM}/arm/h6.c ${AGA_PISTORM}/arm/h6_video.c ${AGA_PISTORM}/arm/h6_input.c)
+            set_source_files_properties(${AGA_PISTORM}/arm/h6.c ${AGA_PISTORM}/arm/h6_video.c ${AGA_PISTORM}/arm/h6_input.c
+                PROPERTIES COMPILE_FLAGS "-U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=0")
+            set_property(SOURCE ${AGA_PISTORM}/arm/h6.c APPEND PROPERTY COMPILE_DEFINITIONS H6_DTB="${AGA_H6_DTB}")
+            set_property(SOURCE ${AGA_PISTORM}/arm/h6.c APPEND PROPERTY OBJECT_DEPENDS ${AGA_H6_DTB})
+            if(AGA_H6_QEMU)
+                target_compile_definitions(Emu68.elf PRIVATE H6_QEMU=1)
+            endif()
+            # in-order Cortex-A53, and GCC < 15 miscompiles its vector code
+            # big endian (see below)
+            target_compile_options(Emu68.elf PRIVATE -mtune=cortex-a53)
+            if(CMAKE_C_COMPILER_VERSION VERSION_LESS 15.0)
+                target_compile_options(Emu68.elf PRIVATE -fno-tree-vectorize)
+            endif()
+        else()
+            target_sources(Emu68.elf PRIVATE ${AGA_PISTORM}/arm/pi500.c)
+        endif()
         option(AGA_PI5_QEMU "AGA-PISTORM: the variant for QEMU's raspi4b" OFF)
         if(AGA_PI5_QEMU)
             target_compile_definitions(Emu68.elf PRIVATE PI500_QEMU=1)
@@ -618,8 +641,10 @@ if(AGA_PISTORM)
             PROPERTIES COMPILE_FLAGS "-Wno-unused-parameter -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=0")
         # Pi4000: the Pi 4 / Pi 400 has no DWC2 USB stack - its own xHCI (VL805)
         if(NOT FRF_USB_HOST)
+            if(NOT AGA_H6)      # the THEA1200 has h6_input.c instead
+                target_sources(Emu68.elf PRIVATE ${AGA_PISTORM}/arm/bm_xhci.c)
+            endif()
             target_sources(Emu68.elf PRIVATE
-                ${AGA_PISTORM}/arm/bm_xhci.c
                 ${CMAKE_SOURCE_DIR}/src/frf_usb/native/frf_native_keyboard.c)
             target_include_directories(Emu68.elf PRIVATE ${CMAKE_SOURCE_DIR}/src/frf_usb/native ${CMAKE_SOURCE_DIR}/src/frf_usb)
             set_source_files_properties(${AGA_PISTORM}/arm/bm_xhci.c

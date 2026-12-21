@@ -21,6 +21,7 @@
  * znakova, dva po wordu, završava na nula bajtu.
  */
 #include <stdint.h>
+#include "mmu.h"
 #include "aga_glue.h"
 
 extern void kprintf(const char *fmt, ...);
@@ -580,7 +581,7 @@ void aga_diag_persist(void)
                 uint32_t a = base + (uint32_t)b;
                 uint8_t v = 0;
                 if (diag_chip && a < diag_chip_size) v = diag_chip[a];
-                else if (a >= 0x01000000 && a < 0x3C000000) v = *(volatile uint8_t *)(0xffffff9000000000ULL + a);
+                else if (a >= 0x01000000 && a < 0x3C000000) v = *(volatile uint8_t *)(EMU68_LOW_VIRT + a);
                 q->code[k][b] = v;
             }
         }

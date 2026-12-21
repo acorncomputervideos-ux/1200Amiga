@@ -16,6 +16,19 @@ extern "C" {
 
 #include <stdint.h>
 
+/* Where RAM begins. On a Raspberry Pi at 0; on the THEA1200 at 1 GB, and what
+   the Amiga sees at address x lies at EMU68_RAM_BASE + x (docs/THEA1200.md).
+   EMU68_LOW_VIRT: the same memory in the kernel's map of all physical memory.
+   EMU68_LOW_END: end of the RAM that graphics and Chip RAM may come from. */
+#ifdef AGA_H6
+#define EMU68_RAM_BASE  0x40000000
+#define EMU68_LOW_END   0x60000000
+#else
+#define EMU68_RAM_BASE  0
+#define EMU68_LOW_END   0x40000000
+#endif
+#define EMU68_LOW_VIRT  (0xffffff9000000000ull + EMU68_RAM_BASE)
+
 void mmu_init();
 uintptr_t mmu_virt2phys(uintptr_t addr);
 void mmu_map(uintptr_t phys, uintptr_t virt, uintptr_t length, uint32_t attr_low, uint32_t attr_high);

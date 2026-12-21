@@ -8,6 +8,9 @@
  */
 #ifndef PI500_H
 #define PI500_H
+#ifdef AGA_H6                           /* THEA1200: same functions, another board (docs/THEA1200.md) */
+#include "h6.h"
+#else
 #include <stdint.h>
 
 /* While the Pi 500 is being worked on: the kernel's messages on the screen and
@@ -87,4 +90,5 @@ void pi500_led(int on);                /* on: started; off: all cores run */
 void pi500_putc(char c);               /* the kernel's messages, on the screen */
 void pi500_hold(void);                 /* time to read them */
 void pi500_fail(unsigned code);        /* LED: groups of `code` flashes, never returns */
+#endif /* AGA_H6 */
 #endif

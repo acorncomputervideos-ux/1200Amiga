@@ -11,6 +11,7 @@
 #   scripts/build-kernel.sh              # alle drei Kernel (Pi 3, Pi 4, Pi 500)
 #   PI=4 scripts/build-kernel.sh         # nur einer: 3, 4 oder 500
 #                                        # (500: Pi 500, im Aufbau, docs/PI500.md)
+#   PI=h6 scripts/build-kernel.sh        # THEA1200 (docs/THEA1200.md); h6-qemu: zum Testen
 #   DEBUG=1 scripts/build-kernel.sh
 
 set -euo pipefail
@@ -53,6 +54,17 @@ fi
 CMAKE_BUILD="$BUILD_DIR/cmake-build-pi$PI"
 PI5_OPTS=""
 [[ "$PI" == "500" ]] && PI5_OPTS="-DAGA_PI5=ON"
+# THEA1200 (docs/THEA1200.md): the kernel carries its device tree, which says
+# where the initramfs ends
+if [[ "$PI" == "h6" || "$PI" == "h6-qemu" ]]; then
+    [[ -f "$BUILD_DIR/initramfs" ]] || bash "$SCRIPT_DIR/build-initramfs.sh"
+    H6_DTB="$BUILD_DIR/thea1200.dtb"
+    dtc -q -O dtb -o "$H6_DTB.new" "$REPO_ROOT/image/thea1200/thea1200.dts"
+    fdtput -t x "$H6_DTB.new" /chosen linux,initrd-end "$(printf %x $((0x41000000 + $(stat -c %s "$BUILD_DIR/initramfs"))))"
+    cmp -s "$H6_DTB.new" "$H6_DTB" && rm "$H6_DTB.new" || mv "$H6_DTB.new" "$H6_DTB"
+    PI5_OPTS="-DAGA_PI5=ON -DAGA_H6=ON -DAGA_H6_DTB=$H6_DTB"
+    [[ "$PI" == "h6-qemu" ]] && PI5_OPTS+=" -DAGA_H6_QEMU=ON"
+fi
 [[ "$PI" == "500-qemu" ]] && PI5_OPTS="-DAGA_PI5=ON -DAGA_PI5_QEMU=ON"   # scripts/test-pi500-amiga-qemu.sh
 if [[ "$PI" == "3" ]]; then
     AGA_PI3=ON; DIST=ON

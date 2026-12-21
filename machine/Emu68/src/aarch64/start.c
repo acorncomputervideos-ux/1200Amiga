@@ -88,6 +88,9 @@ PI500_RELOCATE
 "       b.eq    leave_EL2           \n" /* In case of EL2 or EL3 switch back to EL1 */
 "       b.gt    leave_EL3           \n"
 "continue_boot:                     \n"
+#ifdef AGA_H6
+H6_SCTLR
+#endif
 #if EMU68_HOST_BIG_ENDIAN
 "       mrs     x10, SCTLR_EL1      \n" /* If necessary, set endianess of EL1 and EL0 before fetching any data */
 "       orr     x10, x10, #(1 << 25) | (1 << 24)\n"
@@ -370,6 +373,9 @@ __asm__(
 "       cmp     x9, #8              \n"
 "       b.eq    _sec_leave_EL2      \n" /* In case of EL2 or EL3 switch back to EL1 */
 "       b.gt    _sec_leave_EL3      \n"
+#ifdef AGA_H6
+H6_SECONDARY
+#endif
 "_sec_continue_boot:                \n"
 
 "       adrp    x9, temp_stack      \n" /* Set up stack */
@@ -1711,6 +1717,10 @@ void boot(void *dtree)
                 range[address_cells + size_cells - 1 - i] = BE32(size);
                 size >>= 32;
             }
+#ifdef AGA_H6
+            /* from here on the tree is for the Amiga: its addresses (mmu.h) */
+            range[address_cells - 1] = BE32((uint32_t)(sys_memory[block].mb_Base - EMU68_RAM_BASE));
+#endif
             
             range += block_size / 4;
             
@@ -1738,7 +1748,7 @@ void boot(void *dtree)
                     }
                 }
 
-                mmu_map(sys_memory[block].mb_Base, sys_memory[block].mb_Base, size,
+                mmu_map(sys_memory[block].mb_Base, sys_memory[block].mb_Base - EMU68_RAM_BASE, size,
                         MMU_ACCESS | MMU_ISHARE | MMU_ATTR_CACHED, 0);
 
                 if (sys_memory[block].mb_Base + size > top_of_ram)
@@ -1747,6 +1757,7 @@ void boot(void *dtree)
                 }
             }
         }
+        top_of_ram -= EMU68_RAM_BASE;       /* only the Amiga's address is used below */
 
         /* Make a hole for 0xdeadbeef */
         mmu_map(0xdeadbeef & ~4095, 0xdeadbeef & ~4095, 4096, 0, 0);
@@ -1948,10 +1959,10 @@ void boot(void *dtree)
     while(__atomic_test_and_set(&boot_lock, __ATOMIC_ACQUIRE)) __asm__ volatile("yield");
     kprintf("[BOOT] Waking up CPU 1\n");
     temp_stack = (uintptr_t)tlsf_malloc(tlsf, 65536) + 65536;
-    *(uint64_t *)0xffffff90000000e0 = LE64(mmu_virt2phys((intptr_t)_secondary_start));
+    *(uint64_t *)(EMU68_LOW_VIRT + 0x0000e0) = LE64(mmu_virt2phys((intptr_t)_secondary_start));
     clear_entire_dcache();
         
-    kprintf("[BOOT] Boot address set to %p, stack at %p\n", LE64(*(uint64_t*)0xffffff90000000e0), temp_stack);
+    kprintf("[BOOT] Boot address set to %p, stack at %p\n", LE64(*(uint64_t*)(EMU68_LOW_VIRT + 0x0000e0)), temp_stack);
 
     __asm__ volatile("sev");
 
@@ -1959,10 +1970,10 @@ void boot(void *dtree)
 
     kprintf("[BOOT] Waking up CPU 2\n");
     temp_stack = (uintptr_t)tlsf_malloc(tlsf, 65536) + 65536;
-    *(uint64_t *)0xffffff90000000e8 = LE64(mmu_virt2phys((intptr_t)_secondary_start));
+    *(uint64_t *)(EMU68_LOW_VIRT + 0x0000e8) = LE64(mmu_virt2phys((intptr_t)_secondary_start));
     clear_entire_dcache();
         
-    kprintf("[BOOT] Boot address set to %p, stack at %p\n", LE64(*(uint64_t*)0xffffff90000000e8), temp_stack);
+    kprintf("[BOOT] Boot address set to %p, stack at %p\n", LE64(*(uint64_t*)(EMU68_LOW_VIRT + 0x0000e8)), temp_stack);
 
     __asm__ volatile("sev");
 
@@ -1970,10 +1981,10 @@ void boot(void *dtree)
 
     kprintf("[BOOT] Waking up CPU 3\n");
     temp_stack = (uintptr_t)tlsf_malloc(tlsf, 65536) + 65536;
-    *(uint64_t *)0xffffff90000000f0 = LE64(mmu_virt2phys((intptr_t)_secondary_start));
+    *(uint64_t *)(EMU68_LOW_VIRT + 0x0000f0) = LE64(mmu_virt2phys((intptr_t)_secondary_start));
     clear_entire_dcache();
         
-    kprintf("[BOOT] Boot address set to %p, stack at %p\n", LE64(*(uint64_t*)0xffffff90000000f0), temp_stack);
+    kprintf("[BOOT] Boot address set to %p, stack at %p\n", LE64(*(uint64_t*)(EMU68_LOW_VIRT + 0x0000f0)), temp_stack);
 
     __asm__ volatile("sev");
 
@@ -2167,43 +2178,43 @@ void boot(void *dtree)
         /* If ROM copy was requested, pull the 512K no matter what. On 256K kickstarts this will pull shadow copy too */
         for (int i=0; i < 524288; i+=4)
         {
-            *(uint32_t *)(0xffffff9000f80000 + i) = ps_read_32(0xf80000 + i);
+            *(uint32_t *)((EMU68_LOW_VIRT + 0xf80000) + i) = ps_read_32(0xf80000 + i);
         }
-        mmu_map(0xf80000, 0xf80000, 524288, MMU_ACCESS | MMU_ISHARE | MMU_ALLOW_EL0 | MMU_READ_ONLY | MMU_ATTR_CACHED, 0);
+        mmu_map(EMU68_RAM_BASE + 0xf80000, 0xf80000, 524288, MMU_ACCESS | MMU_ISHARE | MMU_ALLOW_EL0 | MMU_READ_ONLY | MMU_ATTR_CACHED, 0);
 
         /* For larger ROMs copy also 512K from 0xe00000 (1M) and 0xa80000, 0xb00000 (2M) */ 
         if (rom_copy == 1024)
         {
             for (int i=0; i < 524288; i+=4)
             {
-                *(uint32_t *)(0xffffff9000e00000 + i) = ps_read_32(0xe00000 + i);
+                *(uint32_t *)((EMU68_LOW_VIRT + 0xe00000) + i) = ps_read_32(0xe00000 + i);
             }
 
-            mmu_map(0xe00000, 0xe00000, 524288, MMU_ACCESS | MMU_ISHARE | MMU_ALLOW_EL0 | MMU_READ_ONLY | MMU_ATTR_CACHED, 0);
+            mmu_map(EMU68_RAM_BASE + 0xe00000, 0xe00000, 524288, MMU_ACCESS | MMU_ISHARE | MMU_ALLOW_EL0 | MMU_READ_ONLY | MMU_ATTR_CACHED, 0);
         }
         else if (rom_copy == 2048)
         {
             for (int i=0; i < 524288; i+=4)
             {
-                *(uint32_t *)(0xffffff9000e00000 + i) = ps_read_32(0xe00000 + i);
+                *(uint32_t *)((EMU68_LOW_VIRT + 0xe00000) + i) = ps_read_32(0xe00000 + i);
             }
             for (int i=0; i < 524288; i+=4)
             {
-                *(uint32_t *)(0xffffff9000a80000 + i) = ps_read_32(0xa80000 + i);
+                *(uint32_t *)((EMU68_LOW_VIRT + 0xa80000) + i) = ps_read_32(0xa80000 + i);
             }
             for (int i=0; i < 524288; i+=4)
             {
-                *(uint32_t *)(0xffffff9000b00000 + i) = ps_read_32(0xb00000 + i);
+                *(uint32_t *)((EMU68_LOW_VIRT + 0xb00000) + i) = ps_read_32(0xb00000 + i);
             }
 
-            mmu_map(0xa80000, 0xa80000, 524288, MMU_ACCESS | MMU_ISHARE | MMU_ALLOW_EL0 | MMU_READ_ONLY | MMU_ATTR_CACHED, 0);
-            mmu_map(0xb00000, 0xb00000, 524288, MMU_ACCESS | MMU_ISHARE | MMU_ALLOW_EL0 | MMU_READ_ONLY | MMU_ATTR_CACHED, 0);
-            mmu_map(0xe00000, 0xe00000, 524288, MMU_ACCESS | MMU_ISHARE | MMU_ALLOW_EL0 | MMU_READ_ONLY | MMU_ATTR_CACHED, 0);
+            mmu_map(EMU68_RAM_BASE + 0xa80000, 0xa80000, 524288, MMU_ACCESS | MMU_ISHARE | MMU_ALLOW_EL0 | MMU_READ_ONLY | MMU_ATTR_CACHED, 0);
+            mmu_map(EMU68_RAM_BASE + 0xb00000, 0xb00000, 524288, MMU_ACCESS | MMU_ISHARE | MMU_ALLOW_EL0 | MMU_READ_ONLY | MMU_ATTR_CACHED, 0);
+            mmu_map(EMU68_RAM_BASE + 0xe00000, 0xe00000, 524288, MMU_ACCESS | MMU_ISHARE | MMU_ALLOW_EL0 | MMU_READ_ONLY | MMU_ATTR_CACHED, 0);
         }
         else
         {
             /* For 512K or lower create shadow rom at 0xe00000 */
-            mmu_map(0xf80000, 0xe00000, 524288, MMU_ACCESS | MMU_ISHARE | MMU_ALLOW_EL0 | MMU_READ_ONLY | MMU_ATTR_CACHED, 0);
+            mmu_map(EMU68_RAM_BASE + 0xf80000, 0xe00000, 524288, MMU_ACCESS | MMU_ISHARE | MMU_ALLOW_EL0 | MMU_READ_ONLY | MMU_ATTR_CACHED, 0);
         }
     }
 #ifdef FRF_VIRTUAL_AGA
@@ -2240,44 +2251,44 @@ void boot(void *dtree)
         }
 #endif
         kprintf("[BOOT] Loading ROM from %p, size %d\n", frf_rom_src, frf_rom_size);
-        mmu_map(0xf80000, 0xf80000, 524288, MMU_ACCESS | MMU_ISHARE | MMU_ALLOW_EL0 | MMU_READ_ONLY | MMU_ATTR_CACHED, 0);
+        mmu_map(EMU68_RAM_BASE + 0xf80000, 0xf80000, 524288, MMU_ACCESS | MMU_ISHARE | MMU_ALLOW_EL0 | MMU_READ_ONLY | MMU_ATTR_CACHED, 0);
             
         if (frf_rom_size == 262144)
         {
             /* Make a shadow of 0xf80000 at 0xe00000 */
-            mmu_map(0xe00000, 0xe00000, 524288, MMU_ACCESS | MMU_ISHARE | MMU_ALLOW_EL0 | MMU_READ_ONLY | MMU_ATTR_CACHED, 0);
-            DuffCopy((void*)0xffffff9000f80000, (void *)frf_rom_src, 262144 / 4);
-            DuffCopy((void*)0xffffff9000fc0000, (void *)frf_rom_src, 262144 / 4);
-            DuffCopy((void*)0xffffff9000e00000, (void*)0xffffff9000f80000, 524288 / 4);
+            mmu_map(EMU68_RAM_BASE + 0xe00000, 0xe00000, 524288, MMU_ACCESS | MMU_ISHARE | MMU_ALLOW_EL0 | MMU_READ_ONLY | MMU_ATTR_CACHED, 0);
+            DuffCopy((void*)(EMU68_LOW_VIRT + 0xf80000), (void *)frf_rom_src, 262144 / 4);
+            DuffCopy((void*)(EMU68_LOW_VIRT + 0xfc0000), (void *)frf_rom_src, 262144 / 4);
+            DuffCopy((void*)(EMU68_LOW_VIRT + 0xe00000), (void*)(EMU68_LOW_VIRT + 0xf80000), 524288 / 4);
         }
         else if (frf_rom_size == 524288)
         {
             /* Make a shadow of 0xf80000 at 0xe00000 */
-            mmu_map(0xe00000, 0xe00000, 524288, MMU_ACCESS | MMU_ISHARE | MMU_ALLOW_EL0 | MMU_READ_ONLY | MMU_ATTR_CACHED, 0);
-            DuffCopy((void*)0xffffff9000e00000, (void *)frf_rom_src, 524288 / 4);
-            DuffCopy((void*)0xffffff9000f80000, (void *)frf_rom_src, 524288 / 4);
+            mmu_map(EMU68_RAM_BASE + 0xe00000, 0xe00000, 524288, MMU_ACCESS | MMU_ISHARE | MMU_ALLOW_EL0 | MMU_READ_ONLY | MMU_ATTR_CACHED, 0);
+            DuffCopy((void*)(EMU68_LOW_VIRT + 0xe00000), (void *)frf_rom_src, 524288 / 4);
+            DuffCopy((void*)(EMU68_LOW_VIRT + 0xf80000), (void *)frf_rom_src, 524288 / 4);
         }
         else if (frf_rom_size == 1048576)
         {
-            mmu_map(0xe00000, 0xe00000, 524288, MMU_ACCESS | MMU_ISHARE | MMU_ALLOW_EL0 | MMU_READ_ONLY | MMU_ATTR_CACHED, 0);
-            mmu_map(0xf00000, 0xf00000, 524288, MMU_ACCESS | MMU_ISHARE | MMU_ALLOW_EL0 | MMU_READ_ONLY | MMU_ATTR_CACHED, 0);
-            DuffCopy((void*)0xffffff9000e00000, (void *)frf_rom_src, 524288 / 4);
-            DuffCopy((void*)0xffffff9000f00000, (void *)frf_rom_src, 524288 / 4);
-            DuffCopy((void*)0xffffff9000f80000, (void*)((uintptr_t)frf_rom_src + 524288), 524288 / 4);
+            mmu_map(EMU68_RAM_BASE + 0xe00000, 0xe00000, 524288, MMU_ACCESS | MMU_ISHARE | MMU_ALLOW_EL0 | MMU_READ_ONLY | MMU_ATTR_CACHED, 0);
+            mmu_map(EMU68_RAM_BASE + 0xf00000, 0xf00000, 524288, MMU_ACCESS | MMU_ISHARE | MMU_ALLOW_EL0 | MMU_READ_ONLY | MMU_ATTR_CACHED, 0);
+            DuffCopy((void*)(EMU68_LOW_VIRT + 0xe00000), (void *)frf_rom_src, 524288 / 4);
+            DuffCopy((void*)(EMU68_LOW_VIRT + 0xf00000), (void *)frf_rom_src, 524288 / 4);
+            DuffCopy((void*)(EMU68_LOW_VIRT + 0xf80000), (void*)((uintptr_t)frf_rom_src + 524288), 524288 / 4);
         }
         else if (frf_rom_size == 2097152) {
-            mmu_map(0xa80000, 0xa80000, 524288, MMU_ACCESS | MMU_ISHARE | MMU_ALLOW_EL0 | MMU_READ_ONLY | MMU_ATTR_CACHED, 0);
-            mmu_map(0xb00000, 0xb00000, 524288, MMU_ACCESS | MMU_ISHARE | MMU_ALLOW_EL0 | MMU_READ_ONLY | MMU_ATTR_CACHED, 0);
-            mmu_map(0xe00000, 0xe00000, 524288, MMU_ACCESS | MMU_ISHARE | MMU_ALLOW_EL0 | MMU_READ_ONLY | MMU_ATTR_CACHED, 0);
-            DuffCopy((void*)0xffffff9000e00000, (void *)frf_rom_src, 524288 / 4);
-            DuffCopy((void*)0xffffff9000a80000, (void*)((uintptr_t)frf_rom_src + 524288), 524288 / 4);
-            DuffCopy((void*)0xffffff9000b00000, (void*)((uintptr_t)frf_rom_src + 2*524288), 524288 / 4);
-            DuffCopy((void*)0xffffff9000f80000, (void*)((uintptr_t)frf_rom_src + 3*524288), 524288 / 4);
+            mmu_map(EMU68_RAM_BASE + 0xa80000, 0xa80000, 524288, MMU_ACCESS | MMU_ISHARE | MMU_ALLOW_EL0 | MMU_READ_ONLY | MMU_ATTR_CACHED, 0);
+            mmu_map(EMU68_RAM_BASE + 0xb00000, 0xb00000, 524288, MMU_ACCESS | MMU_ISHARE | MMU_ALLOW_EL0 | MMU_READ_ONLY | MMU_ATTR_CACHED, 0);
+            mmu_map(EMU68_RAM_BASE + 0xe00000, 0xe00000, 524288, MMU_ACCESS | MMU_ISHARE | MMU_ALLOW_EL0 | MMU_READ_ONLY | MMU_ATTR_CACHED, 0);
+            DuffCopy((void*)(EMU68_LOW_VIRT + 0xe00000), (void *)frf_rom_src, 524288 / 4);
+            DuffCopy((void*)(EMU68_LOW_VIRT + 0xa80000), (void*)((uintptr_t)frf_rom_src + 524288), 524288 / 4);
+            DuffCopy((void*)(EMU68_LOW_VIRT + 0xb00000), (void*)((uintptr_t)frf_rom_src + 2*524288), 524288 / 4);
+            DuffCopy((void*)(EMU68_LOW_VIRT + 0xf80000), (void*)((uintptr_t)frf_rom_src + 3*524288), 524288 / 4);
         }
 
         /* Check if ROM is byte-swapped */
         {
-            uint8_t *rom_start = (uint8_t *)0xffffff9000f80000;
+            uint8_t *rom_start = (uint8_t *)(EMU68_LOW_VIRT + 0xf80000);
             if (rom_start[2] == 0xf9 && rom_start[3] == 0x4e) {
                 kprintf("[BOOT] Byte-swapped ROM detected. Fixing...\n");
                 for (int i=0; i < 524288; i+=2) {
@@ -2286,7 +2297,7 @@ void boot(void *dtree)
                     rom_start[i+1] = tmp;
                 }
                 if (frf_rom_size == 0x100000 || frf_rom_size == 0x200000) {
-                    rom_start = (uint8_t *)0xffffff9000e00000;
+                    rom_start = (uint8_t *)(EMU68_LOW_VIRT + 0xe00000);
 
                     for (int i=0; i < 524288; i+=2) {
                         uint8_t tmp = rom_start[i];
@@ -2295,7 +2306,7 @@ void boot(void *dtree)
                     }
 
                     if (frf_rom_size == 0x200000) {
-                        rom_start = (uint8_t *)0xffffff9000a80000;
+                        rom_start = (uint8_t *)(EMU68_LOW_VIRT + 0xa80000);
 
                         for (int i=0; i < 2*524288; i+=2) {
                             uint8_t tmp = rom_start[i];
@@ -2379,7 +2390,7 @@ void boot(void *dtree)
 
 #ifdef PISTORM_ANY_MODEL
     if (recalc_checksum) {
-        amiga_checksum((void*)0xffffff9000f80000, 524288, 524288-24, 1);
+        amiga_checksum((void*)(EMU68_LOW_VIRT + 0xf80000), 524288, 524288-24, 1);
     }
 
     of_node_t *n = dt_find_node("/emu68/diag/buptest");
@@ -2412,7 +2423,7 @@ void boot(void *dtree)
     /* If fast_page_zero is enabled, map first 4K to ROM directly (Overlay active) */
     if (dt_find_property(dt_find_node("/emu68/defaults"), "fast-page-zero"))
     {
-        mmu_map(0xf80000, 0x0, 4096, MMU_ACCESS | MMU_ISHARE | MMU_ALLOW_EL0 | MMU_READ_ONLY | MMU_ATTR_CACHED, 0);
+        mmu_map(EMU68_RAM_BASE + 0xf80000, 0x0, 4096, MMU_ACCESS | MMU_ISHARE | MMU_ALLOW_EL0 | MMU_READ_ONLY | MMU_ATTR_CACHED, 0);
     }
 #endif
 
@@ -2421,7 +2432,7 @@ void boot(void *dtree)
     if (rom_mapped && aga_chip_base) {
         extern uint32_t overlay;
         overlay = 1;
-        mmu_map(0x00f80000u, 0x000000u, 0x00080000u,
+        mmu_map(EMU68_RAM_BASE + 0x00f80000u, 0x000000u, 0x00080000u,
                 MMU_ACCESS | MMU_ISHARE | MMU_ALLOW_EL0 |
                 MMU_READ_ONLY | MMU_ATTR_CACHED, 0);
         __asm__ volatile("dsb ish; isb" ::: "memory");
@@ -2816,11 +2827,11 @@ void M68K_StartEmu(void *addr, void *fdt)
 
 #ifdef PISTORM_ANY_MODEL
             if (strstr(prop->op_value, "enable_c0_slow"))
-                mmu_map(0xC00000, 0xC00000, 524288, MMU_ACCESS | MMU_ISHARE | MMU_ALLOW_EL0 | MMU_ATTR_CACHED, 0);
+                mmu_map(EMU68_RAM_BASE + 0xC00000, 0xC00000, 524288, MMU_ACCESS | MMU_ISHARE | MMU_ALLOW_EL0 | MMU_ATTR_CACHED, 0);
             if (strstr(prop->op_value, "enable_c8_slow"))
-                mmu_map(0xC80000, 0xC80000, 524288, MMU_ACCESS | MMU_ISHARE | MMU_ALLOW_EL0 | MMU_ATTR_CACHED, 0);
+                mmu_map(EMU68_RAM_BASE + 0xC80000, 0xC80000, 524288, MMU_ACCESS | MMU_ISHARE | MMU_ALLOW_EL0 | MMU_ATTR_CACHED, 0);
             if (strstr(prop->op_value, "enable_d0_slow"))
-                mmu_map(0xd00000, 0xd00000, 524288, MMU_ACCESS | MMU_ISHARE | MMU_ALLOW_EL0 | MMU_ATTR_CACHED, 0);
+                mmu_map(EMU68_RAM_BASE + 0xd00000, 0xd00000, 524288, MMU_ACCESS | MMU_ISHARE | MMU_ALLOW_EL0 | MMU_ATTR_CACHED, 0);
 
             extern uint32_t swap_df0_with_dfx;
             extern uint32_t move_slow_to_chip;

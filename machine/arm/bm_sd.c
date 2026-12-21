@@ -16,8 +16,10 @@
 
 static int      s_ready;
 static int      s_shared;       /* see bm_sd_set_shared() */
+#ifndef AGA_H6
 static int      s_hc;           /* 1 = SDHC/SDXC (block addressing) */
 static uint32_t s_rca;
+#endif
 static uint32_t s_sectors;                  /* the card's size (CSD), 0 = unknown */
 uint32_t bm_sd_sectors(void) { return s_sectors; }
 
@@ -362,6 +364,44 @@ static int xfer(uint32_t lba, uint32_t count, uint8_t *buf, int is_read)
     return 0;
 }
 
+#elif defined(AGA_H6)
+/* ---- THEA1200: no SD slot. A disk image that U-Boot loaded into memory takes
+   the card's place (docs/THEA1200.md). What the Amiga writes is gone after
+   switching off. -------------------------------------------------------------- */
+#include "h6.h"
+static int sd_init(void)
+{
+    const uint8_t *mbr = (const uint8_t *)H6_PHYS(H6_RAMDISK);
+    s_ready = 0;
+    if (mbr[510] != 0x55 || mbr[511] != 0xaa) {
+        kprintf("[BM-SD] no disk image at %08x\n", H6_RAMDISK);
+        return -1;
+    }
+    /* up to the end of the last partition */
+    uint64_t end = 0;
+    for (int i = 0; i < 4; i++) {
+        const uint8_t *e = mbr + 446 + 16 * i;
+        #define LE(o) ((uint32_t)e[o] | (uint32_t)e[o + 1] << 8 | (uint32_t)e[o + 2] << 16 | (uint32_t)e[o + 3] << 24)
+        if (e[4] && (uint64_t)LE(8) + LE(12) > end) end = (uint64_t)LE(8) + LE(12);
+        #undef LE
+    }
+    if (!end || end > H6_RAMDISK_MAX / 512u) {
+        kprintf("[BM-SD] disk image: %u sectors, room for %u\n", (unsigned)end, H6_RAMDISK_MAX / 512u);
+        return -2;
+    }
+    s_sectors = (uint32_t)end;
+    s_ready = 1;
+    kprintf("[BM-SD] disk image in memory: %u MB\n", s_sectors / 2048u);
+    return 0;
+}
+static int xfer(uint32_t lba, uint32_t count, uint8_t *buf, int is_read)
+{
+    if (!s_ready || lba > s_sectors || count > s_sectors - lba) return -1;
+    void *at = (void *)H6_PHYS(H6_RAMDISK + (uintptr_t)lba * 512u);
+    if (is_read) memcpy(buf, at, (size_t)count * 512u);
+    else         memcpy(at, buf, (size_t)count * 512u);
+    return 0;
+}
 #else
 /* ---- Pi 4: EMMC2 (SDHCI) ------------------------------------------------ */
 #include "bm_sd_emmc2.h"
@@ -410,6 +450,9 @@ void bm_pi_reboot(void)
         extern void bm_adf_flush_all(void) __attribute__((weak));
         if (bm_adf_flush_all) bm_adf_flush_all();
     }
+#ifdef AGA_H6
+    h6_psci(0x84000009u);                       /* SYSTEM_RESET */
+#else
     volatile uint32_t *rstc = (volatile uint32_t *)(PM_BASE + 0x1c);
     volatile uint32_t *wdog = (volatile uint32_t *)(PM_BASE + 0x24);
 #ifdef __AARCH64EB__
@@ -421,6 +464,7 @@ void bm_pi_reboot(void)
     *wdog = SW(0x5a000000u | 10u);
     *rstc = SW(0x5a000000u | (r & ~0x30u) | 0x20u);
     for (;;) __asm__ volatile("wfi");
+#endif
 }
 
 /* Pi4000: switch off - as Linux's "poweroff" on a Pi (bcm2835_power_off):
@@ -429,6 +473,9 @@ void bm_pi_reboot(void)
    or GPIO3 is pulled to ground. Card writes are done before this is called. */
 void bm_pi_poweroff(void)
 {
+#ifdef AGA_H6
+    h6_psci(0x84000008u);                       /* SYSTEM_OFF */
+#else
     volatile uint32_t *rstc = (volatile uint32_t *)(PM_BASE + 0x1c);
     volatile uint32_t *rsts = (volatile uint32_t *)(PM_BASE + 0x20);
     volatile uint32_t *wdog = (volatile uint32_t *)(PM_BASE + 0x24);
@@ -438,4 +485,5 @@ void bm_pi_poweroff(void)
     *wdog = SW(0x5a000000u | 10u);
     *rstc = SW(0x5a000000u | (r & ~0x30u) | 0x20u);
     for (;;) __asm__ volatile("wfi");
+#endif
 }

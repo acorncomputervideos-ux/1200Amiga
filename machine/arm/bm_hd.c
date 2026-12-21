@@ -305,7 +305,7 @@ uint32_t bm_hd_map(uint32_t map_base, uint32_t off)
     {   /* RTG: the card memory Emu68 set aside (vc4-mem), for uaegfx.card */
         extern uintptr_t vid_base;
         extern uint32_t vid_memory;
-        if (vid_base && vid_memory && vid_base + ((uintptr_t)vid_memory << 20) <= 0x40000000u) {
+        if (vid_base && vid_memory && vid_base + ((uintptr_t)vid_memory << 20) <= EMU68_LOW_END) {
             s->rtg.vram = (uint32_t)vid_base;
             s->rtg.vram_size = vid_memory << 20;
             /* v1.24: the hardware mouse sprite only on the Pi 4 / 400 (VC6). On

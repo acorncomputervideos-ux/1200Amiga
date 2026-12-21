@@ -306,7 +306,7 @@ void mmu_init()
                and frames then sat on odd megabytes and the HVS showed only
                the background colour. Round the top down to 2 MB first - a
                no-op where it is aligned already, 1 MB less RAM where not. */
-            if ((vid_memory != 0 || unicam_size != 0 || aga_chip_size != 0) && addr + size <= 0x40000000 &&
+            if ((vid_memory != 0 || unicam_size != 0 || aga_chip_size != 0) && addr + size <= EMU68_LOW_END &&
                 ((addr + size) & 0x1fffff)) {
                 kprintf("[BOOT] low RAM ends at %p - rounded down to 2 MB\n", (void *)(addr + size));
                 size = ((addr + size) & ~(uintptr_t)0x1fffff) - addr;
@@ -314,7 +314,7 @@ void mmu_init()
             }
 
             if (vid_memory != 0 && vid_base == 0) {
-                if (addr + size <= 0x40000000) {
+                if (addr + size <= EMU68_LOW_END) {
                     size -= (vid_memory + 2) << 20;
                     vid_base = addr + size + (2 << 20);
                     update_needed = 1;
@@ -322,7 +322,7 @@ void mmu_init()
             }
 
             if (unicam_size != 0 && unicam_base == 0) {
-                if (addr + size <= 0x40000000) {
+                if (addr + size <= EMU68_LOW_END) {
                     size -= (unicam_size + 0x1fffff) & ~0x1fffff;
                     size -= 2 << 20;
                     unicam_base = addr + size + (2 << 20);
@@ -332,7 +332,7 @@ void mmu_init()
 
             /* AGA-STORM: rezerviraj virtualni chip RAM (poravnat na 2 MB) */
             if (aga_chip_size != 0 && aga_chip_base == 0) {
-                if (addr + size <= 0x40000000) {
+                if (addr + size <= EMU68_LOW_END) {
                     size -= (aga_chip_size + (14 << 20) + 0x1fffff) & ~0x1fffff;   /* + AGA_FB_RESERVE + BM_XHCI_DMA_SIZE (aga_glue.h) */
                     size -= 2 << 20;
                     aga_chip_base = addr + size + (2 << 20);
@@ -381,7 +381,7 @@ void mmu_init()
                 of_property_t *p = dt_find_property(dt_find_node("/emu68/cma@0"), "reg");
                 if (p) {
                     uint32_t *reg = p->op_value;
-                    if (reg[1] != 0 && reg[0] == 0 && addr + size <= 0x40000000) {
+                    if (reg[1] != 0 && reg[0] == 0 && addr + size <= EMU68_LOW_END) {
                         size -= (reg[1] + 0x1fffff) & ~0x1fffff;
                         size -= 2 << 20;
                         reg[0] = addr + size + (2 << 20);

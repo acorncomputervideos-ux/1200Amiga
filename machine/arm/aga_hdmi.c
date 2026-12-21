@@ -942,6 +942,9 @@ static void ahi_report(uint32_t fill);     /* brojač AHI ringa (ispod) */
 void aga_hdmi_boot(uint8_t *fb_va, uintptr_t fb_phys)
 {
     if (aga_hdmi_audio_off) { set_state(H_SWITCHED_OFF); return; }
+#ifdef AGA_H6       /* another HDMI unit: no sound yet (docs/THEA1200.md) */
+    set_state(H_SWITCHED_OFF); return;
+#endif
     ahi_report(0);                       /* "shvaćeno": aga-hdmi.audio traži ga prije nego zatraži ring */
     pi3 = aga_is_pi3();
     hw = pi3 ? &hw_pi3 : &hw_pi4;

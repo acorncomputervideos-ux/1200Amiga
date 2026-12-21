@@ -211,6 +211,9 @@ static uint32_t mbox_recv(uint32_t channel)
 	volatile uint32_t *mbox_status = (uint32_t*)(ARM_PERIIOBASE + 0xB898);
 	uint32_t response, status;
 
+#ifdef AGA_H6	/* no VideoCore: every request stays unanswered */
+	return 0;
+#endif
 	do
 	{
 		do
@@ -237,6 +240,9 @@ static void mbox_send(uint32_t channel, uint32_t data)
 	volatile uint32_t *mbox_status = (uint32_t*)(ARM_PERIIOBASE + 0xB898);
 	uint32_t status;
 
+#ifdef AGA_H6
+	return;
+#endif
 	data &= ~MBOX_CHANMASK;
 	data |= channel & MBOX_CHANMASK;
 
@@ -685,6 +691,9 @@ void init_display(struct Size dimensions, void **framebuffer, uint32_t *pitch) {
 int frf_mbox_property(uint32_t *buf, uint32_t bytes, int wait, uint32_t timeout_ms)
 {
     if (bytes > 128 * 4 || (bytes & 3)) return -1;
+#ifdef AGA_H6
+    return -1;
+#endif
     if (wait) mbox_lock();
     else if (__atomic_test_and_set(&bm_mbox_busy, __ATOMIC_ACQUIRE)) return -1;
     volatile uint32_t *mbox_read = (uint32_t*)(ARM_PERIIOBASE + 0xB880);

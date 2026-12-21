@@ -623,7 +623,7 @@ static void frf_vcia_overlay_recalc_locked(void)
     if (next) {
         extern void aga_machine_code_overlay(int rom_on);
         aga_machine_code_overlay(1);
-        mmu_map(0x00f80000u, 0x000000u, 0x00080000u,
+        mmu_map(EMU68_RAM_BASE + 0x00f80000u, 0x000000u, 0x00080000u,
                 MMU_ACCESS | MMU_ISHARE | MMU_ALLOW_EL0 |
                 MMU_READ_ONLY | MMU_ATTR_CACHED, 0);
         cache_invalidate_all(ICACHE);
@@ -1478,7 +1478,7 @@ int SYSWriteValToAddr(uint64_t value, uint64_t value2, int size, uint64_t far)
             /* If fast_page_zero is active either map to ROM or to physical ARM RAM at address 0 */
 #ifdef FRF_VIRTUAL_AGA
             if (overlay)
-                mmu_map(0xf80000, 0x0, 0x80000, MMU_ACCESS | MMU_ISHARE | MMU_ALLOW_EL0 | MMU_READ_ONLY | MMU_ATTR_CACHED, 0);
+                mmu_map(EMU68_RAM_BASE + 0xf80000, 0x0, 0x80000, MMU_ACCESS | MMU_ISHARE | MMU_ALLOW_EL0 | MMU_READ_ONLY | MMU_ATTR_CACHED, 0);
             else if (aga_chip_base && aga_chip_size)
                 for (uint32_t off = 0; off < 0x200000u; off += aga_chip_size)
                     mmu_map(aga_chip_base, off, aga_chip_size, MMU_ACCESS | MMU_ISHARE | MMU_ALLOW_EL0 | MMU_ATTR_CACHED, 0);
@@ -1486,9 +1486,9 @@ int SYSWriteValToAddr(uint64_t value, uint64_t value2, int size, uint64_t far)
             if (fast_page0)
             {
                 if (overlay)
-                    mmu_map(0xf80000, 0x0, 4096, MMU_ACCESS | MMU_ISHARE | MMU_ALLOW_EL0 | MMU_READ_ONLY | MMU_ATTR_CACHED, 0);
+                    mmu_map(EMU68_RAM_BASE + 0xf80000, 0x0, 4096, MMU_ACCESS | MMU_ISHARE | MMU_ALLOW_EL0 | MMU_READ_ONLY | MMU_ATTR_CACHED, 0);
                 else
-                    mmu_map(0x0, 0x0, 4096, MMU_ACCESS | MMU_ISHARE | MMU_ALLOW_EL0 | MMU_ATTR_CACHED, 0);
+                    mmu_map(EMU68_RAM_BASE + 0x0, 0x0, 4096, MMU_ACCESS | MMU_ISHARE | MMU_ALLOW_EL0 | MMU_ATTR_CACHED, 0);
             }
 #endif
         }
@@ -1761,16 +1761,16 @@ int SYSReadValFromAddr(uint64_t *value, uint64_t *value2, int size, uint64_t far
             switch (size)
             {
                 case 1:
-                    *value = *(uint8_t*)(0xffffff9000e00000 + far);
+                    *value = *(uint8_t*)(EMU68_LOW_VIRT + 0xe00000 + far);
                     break;
                 case 2:
-                    *value = *(uint16_t*)(0xffffff9000e00000 + far);
+                    *value = *(uint16_t*)(EMU68_LOW_VIRT + 0xe00000 + far);
                     break;
                 case 4:
-                    *value = *(uint32_t*)(0xffffff9000e00000 + far);
+                    *value = *(uint32_t*)(EMU68_LOW_VIRT + 0xe00000 + far);
                     break;
                 case 8:
-                    *value = *(uint64_t*)(0xffffff9000e00000 + far);
+                    *value = *(uint64_t*)(EMU68_LOW_VIRT + 0xe00000 + far);
                     break;
             }
 
@@ -2093,20 +2093,20 @@ int SYSWriteValToAddr(uint64_t value, uint64_t value2, int size, uint64_t far)
     switch(size)
     {
         case 1:
-            *(uint8_t*)(far + 0xffffff9000000000) = value;
+            *(uint8_t*)(far + EMU68_LOW_VIRT + 0x000000) = value;
             break;
         case 2:
-            *(uint16_t*)(far + 0xffffff9000000000) = value;
+            *(uint16_t*)(far + EMU68_LOW_VIRT + 0x000000) = value;
             break;
         case 4:
-            *(uint32_t*)(far + 0xffffff9000000000) = value;
+            *(uint32_t*)(far + EMU68_LOW_VIRT + 0x000000) = value;
             break;
         case 8:
-            *(uint64_t*)(far + 0xffffff9000000000) = value;
+            *(uint64_t*)(far + EMU68_LOW_VIRT + 0x000000) = value;
             break;
         case 16:
-            *(uint64_t*)(far + 0xffffff9000000000) = value;
-            *(uint64_t*)(far + 0xffffff9000000008) = value2;
+            *(uint64_t*)(far + EMU68_LOW_VIRT + 0x000000) = value;
+            *(uint64_t*)(far + EMU68_LOW_VIRT + 0x000008) = value2;
             break;
     }
 
@@ -2120,20 +2120,20 @@ int SYSReadValFromAddr(uint64_t *value, uint64_t *value2, int size, uint64_t far
     switch(size)
     {
         case 1:
-            *value = *(uint8_t*)(far + 0xffffff9000000000);
+            *value = *(uint8_t*)(far + EMU68_LOW_VIRT + 0x000000);
             break;
         case 2:
-            *value = *(uint16_t*)(far + 0xffffff9000000000);
+            *value = *(uint16_t*)(far + EMU68_LOW_VIRT + 0x000000);
             break;
         case 4:
-            *value = *(uint32_t*)(far + 0xffffff9000000000);
+            *value = *(uint32_t*)(far + EMU68_LOW_VIRT + 0x000000);
             break;
         case 8:
-            *value = *(uint64_t*)(far + 0xffffff9000000000);
+            *value = *(uint64_t*)(far + EMU68_LOW_VIRT + 0x000000);
             break;
         case 16:
-            *value = *(uint64_t*)(far + 0xffffff9000000000);
-            *value2 = *(uint64_t*)(far + 0xffffff9000000008);
+            *value = *(uint64_t*)(far + EMU68_LOW_VIRT + 0x000000);
+            *value2 = *(uint64_t*)(far + EMU68_LOW_VIRT + 0x000008);
             break;
     }
 
