@@ -51,6 +51,8 @@ for src in tests/*.c; do
     fi
 done
 
+python3 tests/test_thea1200_fel_check.py > "$T/out" 2>&1; result test_thea1200_fel_check $? "$T/out"
+
 for fs in fat32 exfat; do
     bash tools/tests/run_fat_test.sh $fs > "$T/out" 2>&1; result "fat_test $fs" $? "$T/out"
 done
