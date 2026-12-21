@@ -66,6 +66,9 @@ core_freq=250
 kernel=kernel-pi4.img
 max_framebuffers=2
 hdmi_force_hotplug=1
+# Compute Module 4: its own USB port on (docs/CM4-BOARD.md)
+[cm4]
+otg_mode=1
 
 # Pi 500 (v1.44, contributed by Pawel Lenart, docs/PI500.md) -> its own kernel.
 # The firmware chooses the resolution; the hdmi_ lines above do nothing here.

@@ -644,6 +644,11 @@ if(AGA_PISTORM)
             if(NOT AGA_H6)      # the THEA1200 has h6_input.c instead
                 target_sources(Emu68.elf PRIVATE ${AGA_PISTORM}/arm/bm_xhci.c)
             endif()
+            if(NOT AGA_PI5)     # Compute Module 4: the chip's own USB
+                target_sources(Emu68.elf PRIVATE ${AGA_PISTORM}/arm/cm4_usb.c)
+                set_source_files_properties(${AGA_PISTORM}/arm/cm4_usb.c
+                    PROPERTIES COMPILE_FLAGS "-Wno-unused-parameter -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=0")
+            endif()
             target_sources(Emu68.elf PRIVATE
                 ${CMAKE_SOURCE_DIR}/src/frf_usb/native/frf_native_keyboard.c)
             target_include_directories(Emu68.elf PRIVATE ${CMAKE_SOURCE_DIR}/src/frf_usb/native ${CMAKE_SOURCE_DIR}/src/frf_usb)

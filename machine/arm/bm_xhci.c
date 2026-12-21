@@ -14,6 +14,8 @@
  *
  * Written from the xHCI 1.2 specification and the BCM2711 register layout.
  * Hubs, USB 3 devices behind hubs, and hot-plug after start are not here yet.
+ * A Compute Module 4 without a VL805 on its board has the BCM2711's own
+ * controller instead: cm4_usb.c.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -99,7 +101,7 @@ static uintptr_t xhci;                       /* the VL805's BAR0 (virtual) */
 #ifndef AGA_PI5
 /* the root complex's registers: /scb's pcie node, translated by /scb's
    ranges, whose parent cell start_rpi64.c replaced with the virtual address */
-static uintptr_t find_rc(void)
+static uintptr_t find_reg(uint32_t want)
 {
     of_node_t *scb = dt_find_node("/scb");
     if (!scb) return 0;
@@ -110,13 +112,30 @@ static uintptr_t find_rc(void)
     int sb = (int)dt_get_property_value_u32(scb, "#size-cells", 1, 1);
     const uint32_t *v = (const uint32_t *)r->op_value;
     int n = r->op_length / 4, st = ab + ac + sb;
-    const uint32_t want = 0x7d500000u;
     for (int i = 0; i + st <= n; i += st) {
         uint32_t bus = v[i + ab - 1];                                /* device tree cells: big-endian, as we are */
         uint32_t cpu = v[i + ab + ac - 1];
         uint32_t len = v[i + ab + ac + sb - 1];
         if (bus == cpu) continue;                       /* identity ranges were not mapped */
         if (want >= bus && want - bus < len) return (uintptr_t)cpu + (want - bus);
+    }
+    return 0;
+}
+
+/* the BCM2711's own USB controller, for a board without the VL805 (Compute
+   Module 4). It shares its lines with the older DWC2; the firmware's
+   otg_mode=1 gives them to it and marks it "okay" in the device tree. */
+static int own_usb_on(void)
+{
+    static const char *const where[] = { "/scb", "/soc" };
+    for (int i = 0; i < 2; i++) {
+        of_node_t *n = dt_find_node(where[i]);
+        for (n = n ? n->on_children : 0; n; n = n->on_next) {
+            const char *a = strchr(n->on_name, '@');
+            if (!a || strcmp(a, "@7e9c0000")) continue;
+            of_property_t *st = dt_find_property(n, "status");
+            return !st || (st->op_length >= 2 && !memcmp(st->op_value, "ok", 2));
+        }
     }
     return 0;
 }
@@ -199,6 +218,7 @@ static int pcie_up(void)
     uint32_t id = cfg_rd(1, 0x00);
     LOG("[XHCI] PCIe: bus 1 device %04x:%04x, class %08x\n", id & 0xffff, id >> 16, cfg_rd(1, 0x08));
     if ((id & 0xffff) == 0xffff || !id) return -2;
+    if ((id & 0xffff) != 0x1106 && cfg_rd(1, 0x08) >> 8 != 0x0c0330u) return -3;     /* a disk, a network card ... */
     return 0;
 }
 
@@ -901,6 +921,24 @@ static void scan_ports(void)
 #ifdef AGA_PI5
 #include "pi500_xhci.h"
 #else
+/* No USB chip on PCIe: the controller inside the BCM2711, driven by cm4_usb.c.
+   Returns only if there is none to use. */
+extern void cm4_usb_main(uintptr_t regs, uintptr_t dma);
+static void own_usb(void)
+{
+    uintptr_t regs = find_reg(0x7e9c0000u);
+    if (!regs || !own_usb_on()) { kprintf("[XHCI] the chip's own USB is off (config.txt: otg_mode=1)\n"); return; }
+    mb[0] = __builtin_bswap32(8u * 4u); mb[1] = 0;
+    mb[2] = __builtin_bswap32(0x00028001u);                         /* SET_POWER_STATE */
+    mb[3] = __builtin_bswap32(8u); mb[4] = 0;
+    mb[5] = __builtin_bswap32(3u);                                  /* USB */
+    mb[6] = __builtin_bswap32(3u);                                  /* on, and wait for it */
+    mb[7] = 0;
+    int r = aga_mbox_property_slow(mb, sizeof mb);
+    kprintf("[XHCI] the chip's own USB at %p, power %d/%x\n", (void *)regs, r, __builtin_bswap32(mb[6]));
+    cm4_usb_main(regs, aga_chip_base + aga_chip_size + AGA_FB_RESERVE);
+}
+
 void bm_xhci_main(void)
 {
     /* a PCIe access that goes wrong raises an SError: on this core it stays
@@ -911,11 +949,16 @@ void bm_xhci_main(void)
     mdelay(200);
     dma_next = aga_chip_base + aga_chip_size + AGA_FB_RESERVE;
     dma_end = dma_next + BM_XHCI_DMA_SIZE - 4096u;                  /* last 4 KB: the mailbox bounce (aga_hvs.c) */
-    rc = find_rc();
+    rc = find_reg(0x7d500000u);
     uintptr_t win = find_win();
     kprintf("[XHCI] Pi 4 USB: root complex at %p, window at %p, DMA %p\n", (void *)rc, (void *)win, (void *)dma_next);
-    if (!rc || !win || !aga_chip_base) { kprintf("[XHCI] no PCIe - no USB\n"); for (;;) __asm__ volatile("wfe"); }
-    if (pcie_up()) { kprintf("[XHCI] PCIe link down - no USB\n"); for (;;) __asm__ volatile("wfe"); }
+    if (!aga_chip_base) { kprintf("[XHCI] no memory - no USB\n"); for (;;) __asm__ volatile("wfe"); }
+    if (!rc || !win || pcie_up()) {
+        kprintf("[XHCI] no USB controller on PCIe\n");
+        own_usb();
+        kprintf("[XHCI] no USB\n");
+        for (;;) __asm__ volatile("wfe");
+    }
     for (int t = 0; ; t++) {                                        /* the chip's code: up to three tries */
         vl805_notify();
         mdelay(100);

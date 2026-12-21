@@ -15,7 +15,11 @@
 #include "support.h"
 #include "mmu.h"
 #include "A64.h"
+#ifdef CM4_USB                                  /* the Compute Module 4's own USB: cm4_usb.c */
+#include "cm4_usb.h"
+#else
 #include "pi500.h"
+#endif
 #include "h6_usb.h"
 #include "bm_mouse.h"
 #include "h6_hidpad.h"
@@ -44,10 +48,12 @@ static int wait_reg(uintptr_t a, uint32_t mask, uint32_t want, uint32_t ms)
 
 /* The controllers read and write memory past the caches: a piece of memory
    mapped without cache. */
+#ifndef CM4_USB
 #define DMA_VA  (PI500_IO + 0x3e00000ul)
+#endif
 static uintptr_t dma_next, dma_free;
 static uint32_t bus(const volatile void *p) { return (uint32_t)((uintptr_t)p - DMA_VA + H6_USB_DMA); }
-static volatile uint32_t *from_bus(uint32_t a) { return (volatile uint32_t *)(DMA_VA + (a - H6_USB_DMA)); }
+static inline volatile uint32_t *from_bus(uint32_t a) { return (volatile uint32_t *)(DMA_VA + (a - H6_USB_DMA)); }
 static volatile void *dma_alloc(uint32_t size, uint32_t align)
 {
     uintptr_t a = (dma_next + align - 1u) & ~(uintptr_t)(align - 1u);
@@ -94,10 +100,16 @@ static void clear_halt(struct pipe *p)
     control(p->dev, 0x02, 1, 0, p->addr, 0, 0);
 }
 
+#ifndef CM4_USB
 #include "h6_usb_ehci.h"
 #include "h6_usb_ohci.h"
+#endif
 #include "h6_usb_xhci.h"
+#ifdef CM4_USB
+static struct hc *add_hc(const struct hc_ops *ops, uintptr_t phys);
+#else
 #include "h6_usb_board.h"
+#endif
 
 static struct hc *add_hc(const struct hc_ops *ops, uintptr_t phys)
 {
@@ -492,6 +504,7 @@ static volatile uint32_t lock_word;
 static void lock(void)   { while (__atomic_exchange_n(&lock_word, 1u, __ATOMIC_ACQUIRE)) __asm__ volatile("yield"); }
 static void unlock(void) { __atomic_store_n(&lock_word, 0u, __ATOMIC_RELEASE); }
 
+#ifndef CM4_USB
 /* At the start, before the settings are read: everything that is plugged in.
    A stick may take a moment. */
 void h6_usb_start(void)
@@ -513,6 +526,7 @@ void h6_usb_start(void)
             !!pads[0].pipe + !!pads[1].pipe, stick.sectors ? "a stick" : "no stick");
     unlock();
 }
+#endif
 
 /* core 1, often */
 void h6_usb_poll(void)
@@ -540,6 +554,7 @@ void h6_usb_poll(void)
     unlock();
 }
 
+#ifndef CM4_USB
 uint32_t h6_usb_sectors(void) { return stick.sectors; }
 int h6_usb_xfer(uint32_t lba, uint32_t count, uint8_t *buf, int is_read)
 {
@@ -565,3 +580,4 @@ int h6_usb_xfer(uint32_t lba, uint32_t count, uint8_t *buf, int is_read)
     }
     return rc;
 }
+#endif

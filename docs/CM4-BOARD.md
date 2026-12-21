@@ -5,7 +5,8 @@ same shape, with a Raspberry Pi Compute Module 4 on it. Then Pi4000 starts from 
 microSD card when the machine is switched on, and the original board stays
 untouched in a drawer.
 
-Status: an idea on paper. Nothing has been built, measured or tested.
+Status: an idea on paper, with a USB driver for it. No board has been built, and nothing has
+run on a CM4 yet.
 
 ![Layout, estimated](images/cm4-board-layout.svg)
 
@@ -15,7 +16,7 @@ Status: an idea on paper. Nothing has been built, measured or tested.
 |---|---|---|
 | The keyboard speaks USB | connector labels 5V, D-, D+, GND; a trace pair to the USB hub chip; somebody has used it on a PC | photo of the board; [Oasis BBS](https://theoasisbbs.com/the-a1200-keyboard-doubles-as-a-usb-keyboard/) |
 | Pi4000 starts on a CM4 | named in its source and `config.txt`, picture seen there by its authors; not tried here | source |
-| **Pi4000 has no USB on a CM4 yet** | its Pi 4 driver only knows the Pi 4's extra USB chip (VL805), which a CM4 does not have | `machine/arm/bm_xhci.c` |
+| **USB on a CM4 is new and untested on one** | the Pi 4 has an extra USB chip (VL805), a CM4 does not; see "The USB driver" | `machine/arm/cm4_usb.c` |
 | The CM4 has one USB 2.0 port of its own | with `otg_mode=1` an xHCI controller drives it | [config.txt](https://www.raspberrypi.com/documentation/computers/config_txt.html), [CM4 datasheet](https://datasheets.raspberrypi.com/cm4/cm4-datasheet.pdf) |
 | The CM4 fits | 55 x 40 mm; the wide part of the board is about 67 x 64 mm, with screws, the ports and the plug for the lights around it. Measure before relying on it | datasheet; photo |
 
@@ -49,17 +50,21 @@ Check them against the datasheet again when drawing the circuit.
 The CM5 is for later: other pins in places, and Pi4000 for that chip knows the
 Pi 500 only.
 
-## What has to be programmed
+## The USB driver
 
-1. Recognise the CM4 and use its own xHCI controller instead of looking for the VL805;
-   `otg_mode=1` for the CM4 in `config.txt`.
-2. Everything is behind the hub here, so plugging in and out has to work there. The Pi 4
-   driver looks behind hubs only at the start. The THEA1200 driver (`h6_usb.c`) does it
-   all the time and knows joysticks, so it is the one to build on. Its fast-hub part
-   (split transactions) is done by the controller on xHCI.
+Written, and tested in QEMU only (`scripts/test-cm4-usb-qemu.sh`), never on a CM4:
 
-This can be written now, and tried on a CM4 IO Board: that has the same path, module -
-USB2514B hub - sockets.
+- If there is no USB chip on PCIe, the Pi 4 kernel uses the BCM2711's own controller
+  (`machine/arm/cm4_usb.c`): keyboards, mice, joysticks, hubs, and plugging in and out.
+  That is the THEA1200's USB code on another controller.
+- The `[cm4]` part of `config.txt` switches the port on with `otg_mode=1`. Without it the
+  log says so.
+- No USB sticks and no USB sound there; floppies and hard disks are on the microSD card.
+
+What QEMU cannot show: whether the real controller starts, its power, and slow keyboards
+behind a fast hub like the USB2514B (QEMU's hub is slow itself). A CM4 IO Board has that
+same path, module - USB2514B hub - sockets, and is the place to find out. The messages
+are on the serial port, lines starting with `[XHCI]` and `[USB]`.
 
 ## Order of work
 
@@ -69,7 +74,7 @@ Each step answers a question before the next one costs money.
    like the result. Its sockets do not line up; use short extension leads.
 2. **Keyboard on a PC.** Find the four signals of the keyboard's six-way ribbon cable (unplugged
    from the main board), connect them to a USB cable. Check 5V and GND twice. Tells whether it is an ordinary USB keyboard, and which key sends what.
-3. **CM4 Lite on a CM4 IO Board.** Write and test the USB part.
+3. **CM4 Lite on a CM4 IO Board.** Does the USB driver work on the real thing?
 4. **Measure** (below), draw the outline, print it on paper at 1:1, then in 3D with the
    ports, and try it in the case.
 5. **Circuit and board**, looked over by somebody who has made one with a CM4.

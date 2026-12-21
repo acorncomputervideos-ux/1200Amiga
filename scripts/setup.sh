@@ -72,6 +72,7 @@ FW_FILES=(
     bcm2710-rpi-zero-2-w.dtb
     bcm2711-rpi-4-b.dtb
     bcm2711-rpi-400.dtb
+    bcm2711-rpi-cm4.dtb
     bcm2712-rpi-500.dtb          # scripts/build-pi500.sh
 )
 
