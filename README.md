@@ -12,9 +12,10 @@
 | AROS (built in), Kickstart 1.3, 3.0, 3.1 | start in QEMU, up to their start screens |
 | Settings (F11), keys typed on the serial console | work in QEMU |
 | Picture on the THEA1200's HDMI | written, takes over what U-Boot shows; tested against a register model only |
-| USB: keyboard, mouse, joystick, stick | **missing** - only the serial console works as a keyboard |
+| USB keyboard, mouse, hubs, unplugging and plugging in | work in QEMU; the THEA1200's own USB clocks and power are written from Linux's drivers, untested |
+| USB joysticks and gamepads | written, reports checked in a test on the PC; QEMU has none |
+| Saving, on a USB stick with a folder `amiga` | works in QEMU |
 | Sound | **missing** |
-| Saving | **missing** - the "SD card" is a disk image in memory |
 
 So this is something to try with a serial adapter, not a replacement for the
 THEA1200's own software. How to build and test it, how to start it from memory
@@ -24,6 +25,7 @@ without writing to the machine, and what is left to do:
 ```
 PI=h6 scripts/build-kernel.sh && scripts/make-thea1200.sh   # files for a USB stick
 scripts/test-thea1200-qemu.sh                               # try it in QEMU
+scripts/test-thea1200-usb-qemu.sh                           # its USB
 ```
 
 Everything else is Pi4000 as it was, for the Raspberry Pi 3, 4 and 500:

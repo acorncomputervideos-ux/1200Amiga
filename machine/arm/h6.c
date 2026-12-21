@@ -84,6 +84,7 @@ void *pi500_tree_at(void *loader_tree)
     h6_wr(H6_WDOG + 0x18, h6_rd(H6_WDOG + 0x18) & ~1u);
     h6_wr(H6_R_WDOG + 0x18, h6_rd(H6_R_WDOG + 0x18) & ~1u);
 #endif
+    h6_usb_quiet();
     h6_core_report(0);
     return (void *)(uintptr_t)h6_dtb;
 }

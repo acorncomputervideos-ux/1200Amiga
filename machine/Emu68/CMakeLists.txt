@@ -557,8 +557,8 @@ if(AGA_PISTORM)
         if(AGA_H6)
             set(AGA_H6_DTB "" CACHE FILEPATH "device tree built into the kernel")
             target_compile_definitions(Emu68.elf PRIVATE AGA_H6=1)
-            target_sources(Emu68.elf PRIVATE ${AGA_PISTORM}/arm/h6.c ${AGA_PISTORM}/arm/h6_video.c ${AGA_PISTORM}/arm/h6_input.c)
-            set_source_files_properties(${AGA_PISTORM}/arm/h6.c ${AGA_PISTORM}/arm/h6_video.c ${AGA_PISTORM}/arm/h6_input.c
+            target_sources(Emu68.elf PRIVATE ${AGA_PISTORM}/arm/h6.c ${AGA_PISTORM}/arm/h6_video.c ${AGA_PISTORM}/arm/h6_input.c ${AGA_PISTORM}/arm/h6_usb.c)
+            set_source_files_properties(${AGA_PISTORM}/arm/h6.c ${AGA_PISTORM}/arm/h6_video.c ${AGA_PISTORM}/arm/h6_input.c ${AGA_PISTORM}/arm/h6_usb.c
                 PROPERTIES COMPILE_FLAGS "-U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=0")
             set_property(SOURCE ${AGA_PISTORM}/arm/h6.c APPEND PROPERTY COMPILE_DEFINITIONS H6_DTB="${AGA_H6_DTB}")
             set_property(SOURCE ${AGA_PISTORM}/arm/h6.c APPEND PROPERTY OBJECT_DEPENDS ${AGA_H6_DTB})

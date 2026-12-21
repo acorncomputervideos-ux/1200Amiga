@@ -25,6 +25,8 @@
 #define H6_DUMMY            0x4ac00000      /* 2 MB: stands for every Raspberry Pi device */
 #define H6_HVS              0x4ae00000      /* 128 KB: the display list, plain memory here */
 #define H6_MBOX             0x4ae20000
+#define H6_USB_DMA          0x4ae40000      /* read and written by the USB controllers */
+#define H6_USB_DMA_SIZE     0x001c0000
 #define H6_RAMDISK          0x50000000      /* the "SD card": a disk image in memory */
 #define H6_RAMDISK_MAX      0x04000000      /* 64 MB */
 #define H6_VIDEO_BYTES      0x01000000
@@ -80,6 +82,12 @@ int  h6_getc(void);                         /* -1: nothing */
 void h6_psci(uint32_t function) __attribute__((noreturn));
 void h6_video_init(void);                   /* finds or makes the display */
 int  h6_video_frame(void);                  /* draws the display list; 1: something was drawn */
+void h6_usb_quiet(void);                    /* stops what the loader left running */
+void h6_usb_start(void);
+void h6_usb_poll(void);
+uint32_t h6_usb_sectors(void);              /* 0: no stick */
+int  h6_usb_xfer(uint32_t lba, uint32_t count, uint8_t *buf, int is_read);
+int  h6_sd_is_stick(void);
 void h6_keys(void);                         /* serial console -> Amiga keyboard */
 
 /* the registers are little endian, the kernel is not */

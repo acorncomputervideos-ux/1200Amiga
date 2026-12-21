@@ -18,6 +18,7 @@ mkdir -p "$OUT"
 IMG="$OUT/disk.img"; rm -f "$IMG"
 truncate -s 64M "$IMG"
 parted -s "$IMG" mklabel msdos mkpart primary fat32 1MiB 3MiB mkpart primary fat32 3MiB 100% 2> >(grep -v udevadm >&2)
+printf PI4K | dd of="$IMG" bs=1 seek=440 conv=notrunc status=none     # how the kernel knows it (bm_sd.c)
 P2="$IMG@@$((3 * 1048576))"
 mformat -i "$P2" -F -T $((61 * 2048)) -c 1 -v PI4000-DATA -h 255 -s 63 ::
 mmd -i "$P2" ::amiga ::amiga/adf ::amiga/hdf ::amiga/rom ::amiga/config

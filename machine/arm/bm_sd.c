@@ -12,6 +12,9 @@
  */
 #include "bm_sd.h"
 #include <stddef.h>
+#ifdef AGA_H6
+#include <string.h>
+#endif
 #include <support.h>
 
 static int      s_ready;
@@ -365,17 +368,23 @@ static int xfer(uint32_t lba, uint32_t count, uint8_t *buf, int is_read)
 }
 
 #elif defined(AGA_H6)
-/* ---- THEA1200: no SD slot. A disk image that U-Boot loaded into memory takes
-   the card's place (docs/THEA1200.md). What the Amiga writes is gone after
-   switching off. -------------------------------------------------------------- */
+/* ---- THEA1200: no SD slot. A USB stick takes the card's place (h6_usb.c), or
+   a disk image that the loader put into memory; what is written there is gone
+   after switching off (docs/THEA1200.md). ------------------------------------ */
 #include "h6.h"
+static int s_stick;
+int h6_sd_is_stick(void) { return s_stick; }
 static int sd_init(void)
 {
     const uint8_t *mbr = (const uint8_t *)H6_PHYS(H6_RAMDISK);
     s_ready = 0;
-    if (mbr[510] != 0x55 || mbr[511] != 0xaa) {
-        kprintf("[BM-SD] no disk image at %08x\n", H6_RAMDISK);
-        return -1;
+    h6_usb_start();
+    if (memcmp(mbr + 440, "PI4K", 4) || mbr[510] != 0x55 || mbr[511] != 0xaa) {
+        /* no image of ours (scripts/make-thea1200.sh signs it) */
+        s_sectors = h6_usb_sectors();
+        if (!s_sectors) return -1;
+        s_stick = s_ready = 1;
+        return 0;
     }
     /* up to the end of the last partition */
     uint64_t end = 0;
@@ -397,6 +406,7 @@ static int sd_init(void)
 static int xfer(uint32_t lba, uint32_t count, uint8_t *buf, int is_read)
 {
     if (!s_ready || lba > s_sectors || count > s_sectors - lba) return -1;
+    if (s_stick) return h6_usb_xfer(lba, count, buf, is_read);
     void *at = (void *)H6_PHYS(H6_RAMDISK + (uintptr_t)lba * 512u);
     if (is_read) memcpy(buf, at, (size_t)count * 512u);
     else         memcpy(at, buf, (size_t)count * 512u);

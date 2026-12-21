@@ -1,8 +1,7 @@
 /* h6_input.c - core 1 on the THEA1200: draws the picture (h6_video.c) and turns
  * what is typed on the serial console into Amiga keys (docs/THEA1200.md).
  *
- * Stands in for bm_xhci.c, the Pi 4's USB driver. The THEA1200's own keyboard,
- * mouse and joysticks need the H6's USB controllers: not done yet.
+ * Stands in for bm_xhci.c, the Pi 4's USB driver; the USB itself is h6_usb.c.
  *
  * SPDX-License-Identifier: GPL-2.0-only
  */
@@ -79,7 +78,7 @@ void bm_xhci_main(void)
             typing = 1;
             kprintf("[H6] the Amiga runs. Keys typed here go to it; F11 settings, F12 floppies\n");
         }
-        if (typing) h6_keys();
+        if (typing) { h6_usb_poll(); h6_keys(); }
         if (bm_xhci_take_reboot()) bm_pi_reboot();
         if (t > shown + ms(30000)) {                    /* how much time the picture takes */
             if (drawn) kprintf("[H6] picture: %u in 30 s, %u us each\n", (unsigned)drawn,

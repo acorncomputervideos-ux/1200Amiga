@@ -916,6 +916,23 @@ static void card_load(void)
     kprintf("[BM-CFG] %d ROM(s) on the card\n", nrom);
 }
 
+#ifdef AGA_H6
+/* A stick is used only if it has a folder "amiga" - and never gets partitions
+   (the first start's -2 is for a missing data partition on an SD card). */
+static int stick_mount(void)
+{
+    extern int h6_sd_is_stick(void);
+    if (!h6_sd_is_stick()) return bm_fat_mount(2) ? -4 : 0;
+    for (int n = 1; n <= 4; n++) {
+        bm_file_t f;
+        if (bm_fat_mount(n) == 0 && bm_fat_find("amiga", &f) == 0 && f.is_dir) return 0;
+    }
+    bm_fat_mount(99);                           /* nothing stays mounted */
+    kprintf("[BM-CFG] no folder \"amiga\" on the stick - it is left alone\n");
+    return -5;
+}
+#endif
+
 void bm_cfg_boot(void)
 {
     /* the built-in models are always there */
@@ -925,7 +942,11 @@ void bm_cfg_boot(void)
     /* one machine: an A4000 (68040, AGA) - amiga/config/A4000.uae */
     char want[64] = "A4000.uae";
     frf_boot_progress(10);
+#ifdef AGA_H6   /* THEA1200: often somebody's ordinary USB stick */
+    int rc_sd = bm_sd_init(), rc_fat = rc_sd ? 0 : stick_mount();
+#else
     int rc_sd = bm_sd_init(), rc_fat = rc_sd ? 0 : bm_fat_mount(2);
+#endif
     if (!rc_sd && rc_fat == -2) {                /* first start: no data partition yet */
         /* v0.91: made later (bm_cfg_boot_late), once the start picture is
            up and can show it; until then the built-in A4000 and its ROM */
