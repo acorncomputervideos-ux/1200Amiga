@@ -42,8 +42,8 @@ void custom_write(struct amiga *a, uint32_t reg, uint16_t v)
     c->regs[reg >> 1] = v;
     switch (reg) {
     case R_DMACON: c->dmacon = setclr(c->dmacon, v) & 0x07FF; break;
-    case R_INTENA: c->intena = setclr(c->intena, v); break;
-    case R_INTREQ: c->intreq = setclr(c->intreq, v) & 0x3FFF; break;
+    case R_INTENA: c->intena = setclr(c->intena, v); amiga_update_irq(a); break;
+    case R_INTREQ: c->intreq = setclr(c->intreq, v) & 0x3FFF; amiga_update_irq(a); break;
     case R_ADKCON: c->adkcon = setclr(c->adkcon, v); break;
     case R_VPOSW:  c->lof = v & 0x8000; break;
     default: break;

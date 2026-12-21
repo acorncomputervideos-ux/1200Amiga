@@ -38,13 +38,25 @@ typedef struct amiga {
     gayle_t  gayle;
 
     uint64_t cpu_cycles;              /* total CPU cycles emulated         */
+    int32_t  cpu_carry;               /* cycles the CPU overran last line  */
+    int      irq_level;               /* level currently on the IPL pins   */
+    bool     cpu_enabled;             /* false: chipset runs on its own    */
     uint32_t eclock_accum;            /* CPU cycles not yet turned to E    */
     uint32_t unmapped_reads, unmapped_writes;
 } amiga_t;
 
-/* Wire up and reset the machine. chip_ram must point to CHIP_RAM_SIZE bytes. */
+/* Wire up the machine (chip_ram must point to CHIP_RAM_SIZE bytes) and
+ * reset the chips. The CPU stays off until amiga_start_cpu(). */
 void amiga_init(amiga_t *a, uint8_t *chip_ram, const uint8_t *rom, uint32_t rom_size);
+/* Reset the chips only (what the 68k RESET instruction does). */
+void amiga_reset_chips(amiga_t *a);
+/* Full reset: chips, then the CPU (which fetches SSP/PC through the overlay). */
 void amiga_reset(amiga_t *a);
+void amiga_start_cpu(amiga_t *a);
+
+/* Recompute the interrupt level after INTENA/INTREQ change; if it changed
+ * while the CPU is running, the CPU sees it before its next instruction. */
+void amiga_update_irq(amiga_t *a);
 
 /* Overlay (ROM mapped at $0) follows CIA-A PA0 (/OVL). */
 bool amiga_overlay(const amiga_t *a);

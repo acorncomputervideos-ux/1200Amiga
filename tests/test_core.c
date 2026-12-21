@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "../src/core/amiga.h"
+#include "../src/core/cpu.h"
 #include "../src/core/memory.h"
 #include "../src/core/rom.h"
 
@@ -16,6 +17,17 @@ static int failures, total;
 static uint8_t chip[CHIP_RAM_SIZE];
 static uint8_t rom[512 * 1024];
 
+#include "rom/testrom.inc"
+
+/* Kickstart keeps its checksum at size-24; choose it so the sum is ~0. */
+static void fix_checksum(void)
+{
+    uint32_t sum = rom_checksum(rom, sizeof rom);
+    uint32_t fix = ~sum;
+    size_t at = sizeof rom - 24;
+    rom[at] = fix >> 24; rom[at+1] = fix >> 16; rom[at+2] = fix >> 8; rom[at+3] = fix;
+}
+
 /* A synthetic ROM: reset vectors, a version, and a fixed-up checksum. */
 static void make_rom(uint16_t ver, uint16_t rev)
 {
@@ -24,11 +36,37 @@ static void make_rom(uint16_t ver, uint16_t rev)
                              0,0,0xFF,0xFF, (uint8_t)(ver>>8),(uint8_t)ver,
                              (uint8_t)(rev>>8),(uint8_t)rev};
     memcpy(rom, hdr, sizeof hdr);
-    /* Kickstart keeps its checksum at size-24; choose it so the sum is ~0. */
-    uint32_t sum = rom_checksum(rom, sizeof rom);
-    uint32_t fix = ~sum;
-    size_t at = sizeof rom - 24;
-    rom[at] = fix >> 24; rom[at+1] = fix >> 16; rom[at+2] = fix >> 8; rom[at+3] = fix;
+    fix_checksum();
+}
+
+static uint32_t chip32(uint32_t addr)
+{
+    return (uint32_t)chip[addr] << 24 | chip[addr+1] << 16 | chip[addr+2] << 8 | chip[addr+3];
+}
+
+/* Runs tests/rom/testrom.s on the 68EC020 for one emulated second. */
+static void test_cpu(amiga_t *a)
+{
+    memset(rom, 0, sizeof rom);
+    memcpy(rom, testrom, sizeof testrom);
+    fix_checksum();
+    memset(chip, 0, sizeof chip);
+    amiga_init(a, chip, rom, sizeof rom);
+    amiga_start_cpu(a);
+    CHECK(cpu_pc() == 0xF80010);                  /* reset PC via the overlay */
+
+    for (int i = 0; i < 50; i++) amiga_run_frame(a);
+
+    CHECK(chip32(0x1010) == 0xC0DE);             /* overlay + RESET behaved */
+    CHECK(chip32(0x100C) == 1);                  /* FPU op trapped: no FPU  */
+    uint32_t vbl = chip32(0x1000), cia = chip32(0x1004), loops = chip32(0x1008);
+    printf("  cpu: %u VERTB, %u CIA-A timer interrupts, %u loop iterations in 1 s\n",
+           vbl, cia, loops);
+    CHECK(vbl >= 49 && vbl <= 50);               /* 50 Hz                   */
+    CHECK(cia >= 98 && cia <= 101);              /* ~709379 / 7094 = 100 Hz */
+    CHECK(loops > 100000);
+    CHECK(a->custom.regs[0x180 >> 1] == (uint16_t)vbl);   /* COLOR00 */
+    CHECK((cpu_sr() & 0x0700) == 0);             /* back at mask 0          */
 }
 
 static void test_rom(void)
@@ -174,6 +212,7 @@ int main(void)
     test_custom(&a);
     test_cia(&a);
     test_frame(&a);
+    test_cpu(&a);
     printf("%d/%d checks passed\n", total - failures, total);
     return failures ? EXIT_FAILURE : EXIT_SUCCESS;
 }
