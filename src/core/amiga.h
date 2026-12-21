@@ -1,0 +1,60 @@
+/*
+ * amiga.h - top-level A1200 machine state.
+ *
+ * The core is pure, freestanding C: it never touches host hardware, so the
+ * same code runs bare-metal on THEA1200's Allwinner H6 and in host-side tests.
+ */
+#ifndef AMIGA_H
+#define AMIGA_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "cia.h"
+#include "custom.h"
+#include "gayle.h"
+
+#define CHIP_RAM_SIZE   (2u * 1024u * 1024u)   /* A1200: 2 MB chip RAM      */
+#define ROM_BASE        0xF80000u              /* Kickstart at $F80000      */
+#define ROM_SIZE_MAX    (512u * 1024u)
+#define ADDR_MASK       0x00FFFFFFu            /* 68EC020: 24-bit addresses */
+
+/* PAL timing. The A1200's 68EC020 runs at 2x the colour clock. */
+#define PAL_CPU_HZ          14187580u
+#define PAL_ECLOCK_HZ       709379u
+#define PAL_LINES_PER_FRAME 313u
+#define PAL_CCKS_PER_LINE   227u               /* colour clocks per line    */
+#define CPU_CYCLES_PER_CCK  4u                 /* 14 MHz CPU cycles / CCK   */
+
+typedef struct amiga {
+    uint8_t       *chip_ram;          /* CHIP_RAM_SIZE bytes                */
+    const uint8_t *rom;               /* Kickstart image (big-endian)      */
+    uint32_t       rom_size;          /* 256 KB or 512 KB                  */
+
+    custom_t custom;                  /* Alice / Lisa / Paula registers    */
+    cia_t    cia_a;                   /* $BFE001, odd bytes, INT2          */
+    cia_t    cia_b;                   /* $BFD000, even bytes, INT6         */
+    gayle_t  gayle;
+
+    uint64_t cpu_cycles;              /* total CPU cycles emulated         */
+    uint32_t eclock_accum;            /* CPU cycles not yet turned to E    */
+    uint32_t unmapped_reads, unmapped_writes;
+} amiga_t;
+
+/* Wire up and reset the machine. chip_ram must point to CHIP_RAM_SIZE bytes. */
+void amiga_init(amiga_t *a, uint8_t *chip_ram, const uint8_t *rom, uint32_t rom_size);
+void amiga_reset(amiga_t *a);
+
+/* Overlay (ROM mapped at $0) follows CIA-A PA0 (/OVL). */
+bool amiga_overlay(const amiga_t *a);
+
+/* Advance the chipset and CIAs by one raster line. */
+void amiga_run_line(amiga_t *a);
+/* Run a whole frame (PAL_LINES_PER_FRAME lines). */
+void amiga_run_frame(amiga_t *a);
+
+/* Highest pending interrupt level (0-6) for the CPU's IPL pins. */
+int amiga_irq_level(const amiga_t *a);
+
+#endif
