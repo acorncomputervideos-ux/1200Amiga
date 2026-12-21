@@ -14,7 +14,9 @@ void kernel_main(void);
 
 static uint8_t *rom_data, *ext_data;
 static size_t rom_len, ext_len;
-static const char *screenshot;
+static const char *screenshot, *adf_path;
+static uint8_t *adf_data;
+static int save_adf, run_seconds, disk_speed = 1;
 
 void plat_init(void) {}
 const char *plat_name(void) { return "Linux host"; }
@@ -46,6 +48,27 @@ void plat_present(const uint32_t *fb, int w, int h)
     fclose(f);
 }
 
+uint8_t *plat_adf(int *write_protected)
+{
+    *write_protected = 0;
+    return adf_data;
+}
+
+void plat_adf_changed(const uint8_t *adf)
+{
+    if (!save_adf) {
+        fprintf(stderr, "DF0 was written to; run with -w to save the changes to %s\n", adf_path);
+        return;
+    }
+    FILE *f = fopen(adf_path, "wb");
+    if (!f || fwrite(adf, 1, 901120, f) != 901120) perror(adf_path);
+    else fprintf(stderr, "Saved DF0 changes to %s\n", adf_path);
+    if (f) fclose(f);
+}
+
+int plat_run_seconds(int suggested) { return run_seconds ? run_seconds : suggested; }
+int plat_disk_speed(void) { return disk_speed; }
+
 static uint8_t *load(const char *path, size_t *len)
 {
     FILE *f = fopen(path, "rb");
@@ -58,11 +81,40 @@ static uint8_t *load(const char *path, size_t *len)
 
 void plat_halt(void) { fflush(stdout); exit(0); }
 
-/* amiga1200 [-s screenshot.ppm] [kickstart.rom [extended.rom]] */
+static void usage(void)
+{
+    fprintf(stderr,
+        "usage: amiga1200 [options] [kickstart.rom [extended.rom]]\n"
+        "  -s FILE   save the last frame as a PPM image\n"
+        "  -d FILE   insert an ADF disk image in DF0\n"
+        "  -w        save changes the Amiga makes to the ADF\n"
+        "  -t SECS   run the ROM for SECS seconds of A1200 time\n"
+        "  -f N      spin the floppy N times faster than real\n");
+    exit(2);
+}
+
 int main(int argc, char **argv)
 {
     int i = 1;
-    if (i + 1 < argc && strcmp(argv[i], "-s") == 0) { screenshot = argv[i + 1]; i += 2; }
+    for (; i < argc && argv[i][0] == '-'; i++) {
+        const char *opt = argv[i];
+        if (!strcmp(opt, "-w")) { save_adf = 1; continue; }
+        if (i + 1 >= argc) usage();
+        const char *val = argv[++i];
+        if (!strcmp(opt, "-s")) screenshot = val;
+        else if (!strcmp(opt, "-d")) adf_path = val;
+        else if (!strcmp(opt, "-t")) run_seconds = atoi(val);
+        else if (!strcmp(opt, "-f")) disk_speed = atoi(val) > 0 ? atoi(val) : 1;
+        else usage();
+    }
+    if (adf_path) {
+        size_t len;
+        adf_data = load(adf_path, &len);
+        if (len != 901120) {
+            fprintf(stderr, "%s: %zu bytes; only 880 KB double-density ADFs are supported\n", adf_path, len);
+            return 1;
+        }
+    }
     if (i < argc) rom_data = load(argv[i++], &rom_len);
     if (i < argc) ext_data = load(argv[i++], &ext_len);
     kernel_main();

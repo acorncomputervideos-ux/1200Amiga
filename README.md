@@ -7,19 +7,27 @@ the hardware with no Linux underneath: U-Boot loads it and it owns the machine.
 The aim is to use all four cores and avoid the stock firmware's Linux, SDL and
 32-bit Amiberry-Lite layers, so demanding AGA titles run at a steady 50 Hz.
 
-> **Status: milestone 2.** The 68EC020 (Musashi), copper, blitter and an
-> AGA bitplane renderer run real ROMs: **Kickstart 3.0 (39.106) and 3.1
-> (40.69) reach their "insert disk" animation**, and the free AROS ROM
-> reaches its "waiting for bootable media" screen, both on the host and on
-> the bare-metal image in QEMU. There is **no HDMI output, sound, input or
-> disk images yet**, so on THEA1200 itself you only see serial-console
-> output so far. See [docs/ROADMAP.md](docs/ROADMAP.md).
+> **Status: milestone 2, plus floppies.** The 68EC020 (Musashi), copper,
+> blitter and an AGA bitplane renderer run real ROMs: **Kickstart 3.0
+> (39.106) and 3.1 (40.69) reach their "insert disk" animation, and boot
+> ADF floppy images** (read and write, real MFM tracks through Paula's
+> disk DMA). Kickstart 3.1 boots the AROS boot floppy to an AmigaDOS shell,
+> on the host and on the bare-metal image in QEMU. There is **no HDMI
+> output, sound or input yet**, so on THEA1200 itself you only see
+> serial-console output so far. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ![AROS boot screen rendered by the emulator](docs/images/aros-boot.png)
 
 *AROS 46.12 after 12 seconds of emulated time, rendered by the emulator
 (`build/host/amiga1200 -s shot.ppm aros-rom.bin aros-ext.bin`). Kickstart
 screenshots aren't included because the ROM artwork is Commodore's.*
+
+![AROS booted from its boot floppy](docs/images/aros-floppy.png)
+
+*The AROS ROMs booting the AROS boot floppy ADF into an AmigaDOS shell,
+which then asks for the Live CD (there's no CD drive):
+`build/host/amiga1200 -s shot.ppm -d bootdisk-amiga-m68k.adf -t 40
+aros-rom.bin aros-ext.bin`.*
 
 ## Building
 
@@ -31,13 +39,25 @@ cross toolchain), plus `make`, a host C compiler and, for `make run-qemu`,
 make            # THEA1200 image   -> build/h6/amiga1200.bin
 make test       # host unit tests
 make run-qemu   # boot the bare-metal image in QEMU (no hardware needed)
-make run-qemu ROM=/path/to/kick.rom
-make host && ./build/host/amiga1200 -s shot.ppm /path/to/kick.rom [ext.rom]
+make run-qemu ROM=/path/to/kick.rom ADF=/path/to/disk.adf
+make host && ./build/host/amiga1200 -s shot.ppm -d disk.adf /path/to/kick.rom [ext.rom]
 ```
 
 Without a Kickstart the image runs a built-in 68k test program
 ([tests/rom/testrom.s](tests/rom/testrom.s)) and reports emulation speed.
-`-s` saves the last frame as a PPM image.
+
+Host options:
+
+| Option      | Meaning                                                     |
+|-------------|-------------------------------------------------------------|
+| `-s file`   | save the last frame as a PPM image                          |
+| `-d file`   | insert an ADF (901,120 bytes, DD) in DF0                    |
+| `-w`        | write changes back to the ADF (otherwise it is read-only on disk; the emulated disk stays writable) |
+| `-t secs`   | run for this many seconds of A1200 time (default 12, or 90 with a disk) |
+| `-f n`      | floppy speed multiplier (1 = real 300 rpm)                  |
+
+`make host` also builds `build/testdisk.adf`, a tiny bootable disk whose boot
+block ([tests/rom/bootblock.s](tests/rom/bootblock.s)) paints colour bars.
 
 ## Running on THEA1200
 

@@ -45,6 +45,7 @@ void cpu_reset(void)            { m68k_pulse_reset(); }
 int  cpu_execute(int cycles)    { return m68k_execute(cycles); }
 void cpu_set_irq(int level)     { m68k_set_irq((unsigned)level); }
 void cpu_end_timeslice(void)    { m68k_end_timeslice(); }
+int  cpu_cycles_run(void)       { return m68k_cycles_run(); }
 uint32_t cpu_pc(void)           { return m68k_get_reg(0, M68K_REG_PC); }
 uint32_t cpu_sr(void)           { return m68k_get_reg(0, M68K_REG_SR); }
 uint32_t cpu_reg(int n)         { return m68k_get_reg(0, (m68k_register_t)(M68K_REG_D0 + n)); }

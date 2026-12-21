@@ -26,7 +26,11 @@
 - [x] Empty DF0 (select, motor, stepping, /TK0, /CHNG) and a floating IDE
       bus, so Kickstart's trackdisk and scsi.device find no disk or drive
 - [x] Kickstart 3.0 and 3.1 reach the "insert disk" animation
-- [x] 78 host unit checks, including a real 68k test program
+- [x] Floppy: ADF images encoded to real AmigaDOS MFM tracks on demand,
+      Paula disk DMA (read, write, WORDSYNC), index pulse on CIA-B FLAG,
+      /CHNG, write-protect, written tracks decoded back into the ADF.
+      Kickstart 3.1 boots the AROS boot floppy to a shell
+- [x] 98 host unit checks, including a real 68k test program
 
 Known shortcuts to revisit: blits finish instantly, the copper and display
 work a line at a time (no mid-line effects), CPU timing ignores chip-bus
@@ -43,7 +47,8 @@ contention, and Musashi's 68020 cycle counts are approximate.
 
 - [ ] USB host (EHCI/OHCI) on core 3: HID keyboard, the THEA1200 mouse and gamepad
 - [ ] Amiga keyboard protocol via CIA-A serial port, mouse counters, joystick
-- [ ] Floppy: ADF images with MFM encoding and disk DMA
+- [ ] Floppy: DF1-DF3, ADF loading from USB storage, disk swapping from a menu,
+      extended ADF/IPF for copy-protected games
 - [ ] Gayle IDE with HDF images; USB mass storage + FAT32 to read them
 
 ## Milestone 5: sound

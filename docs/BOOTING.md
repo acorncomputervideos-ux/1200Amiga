@@ -50,6 +50,19 @@ The addresses are fixed for now:
 | `0x40080000` | emulator image (code, data, 2 MB chip RAM) |
 | `0x48000000` | Kickstart ROM, 256 KB or 512 KB            |
 | `0x48080000` | optional extended ROM, 512 KB (AROS's `aros-ext.bin`) |
+| `0x481ffff0` | size of the ADF, 32-bit: must read 901120 for the disk to count |
+| `0x48200000` | optional ADF floppy image for DF0, 901,120 bytes |
+
+To put a disk in DF0, load it after the ROM and store its size in front of
+it (the size word stops a stale image left in RAM from being used):
+
+```
+=> fatload usb 0:1 0x48200000 disk.adf
+=> mw.l 0x481ffff0 ${filesize}
+```
+
+The disk is writable while the emulator runs, but changes are not saved
+anywhere yet: there's no storage driver.
 
 Without a Kickstart, the built-in 68k test program runs instead and the
 console reports how fast the emulator is running compared with a real
@@ -60,7 +73,7 @@ A1200. That is the most useful first test on real hardware.
 With no ROM loaded:
 
 ```
-1200Amiga 0.2.0 - bare-metal A1200 emulator
+1200Amiga 0.3.0 - bare-metal A1200 emulator
 Platform: THEA1200 (Allwinner H6), timer 24000000 Hz, MMU+caches on
 
 No Kickstart at the load address (see docs/BOOTING.md).
@@ -78,8 +91,8 @@ All checks passed. Halting.
 ```
 
 With a ROM it runs for 12 seconds of A1200 time (enough for Kickstart 3.x
-to reach its "insert disk" screen), printing the speed every 4 seconds,
-then the CPU registers. There is no HDMI output yet.
+to reach its "insert disk" screen), or 90 seconds with a disk, printing the
+speed every 4 seconds, then the CPU registers and the drive's position. There is no HDMI output yet.
 
 Then power-cycle the machine.
 

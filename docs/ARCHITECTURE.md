@@ -22,6 +22,9 @@
 |  display.c  Lisa: bitplanes   |                               |
 |  cia.c      2x 8520           |  libc/      for Musashi       |
 |  gayle.c    IDE/PCMCIA/ID     |                               |
+|  floppy.c   DF0 mechanics     |                               |
+|  mfm.c      AmigaDOS tracks   |                               |
+|  disk.c     Paula disk DMA    |                               |
 |  rom.c      Kickstart checks  |                               |
 +-------------------------------+------------------------------+
 ```
@@ -42,6 +45,21 @@ is given, so every piece of chipset behaviour can be unit-tested on a PC
 | Custom      | `$DFF000`; Alice ID `$22` (PAL), Lisa ID `$F8`             |
 | Gayle       | ID `$D0` at `$DE1000`; IDE at `$DA0000`                    |
 | Timing      | 313 lines x 227 colour clocks, E clock = CPU / 20          |
+| Floppy      | DF0, 3.5" DD, 80 cylinders x 2 heads, from an ADF         |
+
+## Floppy
+
+An ADF holds only the 512-byte sectors, so `mfm.c` builds each track the way
+trackdisk.device expects to find it: 11 sectors, each with a `$4489 $4489`
+sync, an odd/even split header and data with their checksums, followed by
+a gap, 6334 words in all. A track is encoded when the head reaches it and
+kept until the head moves. Paula's disk DMA (`disk.c`) streams those words
+at the real rate, waits for DSKSYNC if WORDSYNC is set, and raises DSKBLK
+when the transfer ends. After a write, the track is decoded again and every
+sector whose checksums are good is copied back into the ADF.
+
+VHPOSR's horizontal position comes from the CPU cycles already used in the
+current line, so busy-waits on it (Kickstart's trackdisk has one) finish.
 
 ## Frame loop
 
@@ -53,8 +71,10 @@ Everything currently runs on core 0, one raster line at a time:
    INTENA/INTREQ end its timeslice, so interrupt changes are seen before
    its next instruction.
 3. CIA timers advance by the E-clock ticks of that line.
-4. The display renders the line into the framebuffer.
-5. VERTB, CIA interrupts and the TOD clocks are updated.
+4. Disk DMA moves the words that pass under the head in that line (about
+   two at 300 rpm), and the index pulse sets CIA-B FLAG once a revolution.
+5. The display renders the line into the framebuffer.
+6. VERTB, CIA interrupts and the TOD clocks are updated.
 
 ## Planned use of the four Cortex-A53 cores
 

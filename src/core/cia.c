@@ -137,3 +137,8 @@ void cia_tod_pulse(cia_t *c)
     c->tod = (c->tod + 1) & 0xFFFFFF;
     tod_check_alarm(c);
 }
+
+void cia_flag(cia_t *c)
+{
+    c->icr_data |= CIA_ICR_FLG;
+}

@@ -3,9 +3,11 @@
 #   make            build the THEA1200 image   -> build/h6/amiga1200.bin
 #   make qemu       build for QEMU virt        -> build/qemu/amiga1200.elf
 #   make run-qemu   build and boot it in QEMU
-#                   (ROM=kick.rom and EXT_ROM=ext.rom optional, e.g. AROS's)
+#                   (ROM=kick.rom and EXT_ROM=ext.rom optional, e.g. AROS's;
+#                    ADF=disk.adf puts a disk in DF0)
 #   make test       build and run the host unit tests
 #   make host       build the Linux host binary -> build/host/amiga1200
+#                   (and build/testdisk.adf, a bootable test disk)
 
 CLANG   ?= clang
 BM_LD   ?= ld.lld
@@ -68,7 +70,9 @@ qemu: build/qemu/amiga1200.elf
 ROM ?=
 EXT_ROM ?=
 QEMU_ROM := $(if $(ROM),-device loader$(,)file=$(ROM)$(,)addr=0x48000000$(,)force-raw=on) \
-            $(if $(EXT_ROM),-device loader$(,)file=$(EXT_ROM)$(,)addr=0x48080000$(,)force-raw=on)
+            $(if $(EXT_ROM),-device loader$(,)file=$(EXT_ROM)$(,)addr=0x48080000$(,)force-raw=on) \
+            $(if $(ADF),-device loader$(,)file=$(ADF)$(,)addr=0x48200000$(,)force-raw=on \
+                        -device loader$(,)addr=0x481ffff0$(,)data=901120$(,)data-len=4)
 run-qemu: build/qemu/amiga1200.elf
 	qemu-system-aarch64 -machine virt -cpu cortex-a53 -m 512M -nographic \
 	    -kernel $< $(QEMU_ROM)
@@ -87,7 +91,12 @@ build/host/test_core: $(HOST_CORE_OBJ) build/host/tests/test_core.o
 build/host/mkfakerom: build/host/tools/mkfakerom.o build/host/src/core/rom.o
 	$(HOSTCC) -fsanitize=address,undefined $^ -lm -o $@
 
-host: build/host/amiga1200 build/host/mkfakerom
+build/host/mkadf: build/host/tools/mkadf.o
+	$(HOSTCC) -fsanitize=address,undefined $^ -o $@
+build/testdisk.adf: build/host/mkadf
+	build/host/mkadf $@
+
+host: build/host/amiga1200 build/host/mkfakerom build/testdisk.adf
 test: build/host/test_core
 	./build/host/test_core
 

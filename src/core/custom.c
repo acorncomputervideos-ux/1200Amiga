@@ -24,11 +24,12 @@ uint16_t custom_read(struct amiga *a, uint32_t reg)
     case R_DMACONR: return c->dmacon;         /* BBUSY never set: blits are instant */
     case R_VPOSR:
         return (uint16_t)(c->lof | ALICE_ID_PAL << 8 | ((c->vpos >> 8) & 7));
-    case R_VHPOSR:
-        return (uint16_t)((c->vpos & 0xFF) << 8 | (c->hpos & 0xFF));
+    case R_VHPOSR:                            /* H counts during the line */
+        return (uint16_t)((c->vpos & 0xFF) << 8 | (amiga_hpos(a) & 0xFF));
     case R_JOY0DAT:
     case R_JOY1DAT: return 0;
     case R_ADKCONR: return c->adkcon;
+    case 0x01A:     return disk_read_bytr(a);     /* DSKBYTR */
     case R_POTGOR:  return 0xFF00;    /* right mouse/fire buttons released */
     case R_INTENAR: return c->intena;
     case R_INTREQR: return c->intreq;
@@ -60,6 +61,10 @@ void custom_write(struct amiga *a, uint32_t reg, uint16_t v)
     case R_DMACON:
         c->dmacon = (uint16_t)((setclr(c->dmacon, v) & 0x07FF) | (c->dmacon & DMA_BZERO));
         break;
+    case 0x020: a->disk.pt = (a->disk.pt & 0xFFFF) | (uint32_t)(v & 0x1F) << 16; break;
+    case 0x022: a->disk.pt = (a->disk.pt & 0x1F0000) | (v & 0xFFFE); break;
+    case 0x024: disk_write_len(a, v); break;           /* DSKLEN  */
+    case 0x07E: a->disk.sync = v; break;               /* DSKSYNC */
     case 0x058:                               /* BLTSIZE: start an OCS-size blit */
         blitter_start(a, (v >> 6) ? (v >> 6) : 1024, (v & 0x3F) ? (v & 0x3F) : 64);
         break;

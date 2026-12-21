@@ -9,6 +9,9 @@
 
 #define ROM_LOAD_ADDR     0x48000000UL
 #define EXT_ROM_LOAD_ADDR 0x48080000UL
+#define ADF_SIZE_ADDR     0x481FFFF0UL      /* `mw.l 0x481ffff0 ${filesize}` */
+#define ADF_LOAD_ADDR     0x48200000UL
+#define ADF_BYTES         901120u
 
 uint64_t plat_ticks(void)
 {
@@ -47,3 +50,17 @@ const uint8_t *plat_ext_rom(size_t *size)
 
 /* No display driver yet: frames stay in memory. */
 void plat_present(const uint32_t *fb, int w, int h) { (void)fb; (void)w; (void)h; }
+
+/* The ADF counts as loaded only if U-Boot also stored its size in front of
+ * it, so stale memory is never mistaken for a disk. */
+uint8_t *plat_adf(int *write_protected)
+{
+    *write_protected = 0;
+    if (*(volatile uint32_t *)ADF_SIZE_ADDR != ADF_BYTES) return 0;
+    return (uint8_t *)ADF_LOAD_ADDR;
+}
+
+/* Changes stay in RAM until there is a USB storage driver. */
+void plat_adf_changed(const uint8_t *adf) { (void)adf; }
+int  plat_run_seconds(int suggested) { return suggested; }
+int  plat_disk_speed(void) { return 1; }

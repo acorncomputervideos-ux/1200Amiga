@@ -13,6 +13,7 @@
 
 #include "cia.h"
 #include "custom.h"
+#include "disk.h"
 #include "floppy.h"
 #include "gayle.h"
 
@@ -47,11 +48,14 @@ typedef struct amiga {
     cia_t    cia_b;                   /* $BFD000, even bytes, INT6         */
     gayle_t  gayle;
     floppy_t df0;
+    disk_t   disk;
 
     uint32_t      *framebuffer;       /* DISPLAY_W x DISPLAY_H, or NULL    */
 
     uint64_t cpu_cycles;              /* total CPU cycles emulated         */
     int32_t  cpu_carry;               /* cycles the CPU overran last line  */
+    int32_t  line_cycles;             /* CPU cycles done this line, before */
+    bool     in_cpu;                  /* the current cpu_execute call      */
     int      irq_level;               /* level currently on the IPL pins   */
     bool     cpu_enabled;             /* false: chipset runs on its own    */
     uint32_t eclock_accum;            /* CPU cycles not yet turned to E    */
@@ -64,6 +68,8 @@ typedef struct amiga {
 void amiga_init(amiga_t *a, uint8_t *chip_ram, const uint8_t *rom, uint32_t rom_size);
 /* Reset the chips only (what the 68k RESET instruction does). */
 void amiga_reset_chips(amiga_t *a);
+/* Put an ADF (ADF_SIZE bytes, kept by the caller) in DF0, or eject with NULL. */
+void amiga_insert_disk(amiga_t *a, uint8_t *adf, bool write_protected);
 /* Map an extended ROM at $E00000 (call before amiga_start_cpu). */
 void amiga_set_ext_rom(amiga_t *a, const uint8_t *rom, uint32_t size);
 /* Full reset: chips, then the CPU (which fetches SSP/PC through the overlay). */
@@ -81,6 +87,9 @@ bool amiga_overlay(const amiga_t *a);
 void amiga_run_line(amiga_t *a);
 /* Run a whole frame (PAL_LINES_PER_FRAME lines). */
 void amiga_run_frame(amiga_t *a);
+
+/* Horizontal beam position (colour clocks) right now, for VHPOSR. */
+uint16_t amiga_hpos(const amiga_t *a);
 
 /* Highest pending interrupt level (0-6) for the CPU's IPL pins. */
 int amiga_irq_level(const amiga_t *a);

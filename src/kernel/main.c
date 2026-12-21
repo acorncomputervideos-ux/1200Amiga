@@ -17,7 +17,7 @@
 #include "../lib/kprintf.h"
 #include "../platform/platform.h"
 
-#define VERSION "0.2.0"
+#define VERSION "0.3.0"
 
 #include "../../tests/rom/testrom.inc"
 
@@ -98,20 +98,38 @@ static int run_builtin_test(amiga_t *a)
     return ok;
 }
 
-static void run_kickstart(amiga_t *a)
+static void run_kickstart(amiga_t *a, int seconds)
 {
-    kputs("\nRunning the ROM for 12 s of A1200 time...\n");
-    for (int second = 4; second <= 12; second += 4) {
-        uint64_t us = run_frames(a, 200);
-        kprintf("  t=%2ds", second);
-        report_speed(200, us);
+    kprintf("\nRunning the ROM for %d s of A1200 time...\n", seconds);
+    for (int t = 0; t < seconds; ) {
+        int step = seconds - t < 4 ? seconds - t : 4;
+        uint64_t us = run_frames(a, step * 50);
+        t += step;
+        kprintf("  t=%2ds", t);
+        report_speed(step * 50, us);
     }
     const custom_t *c = &a->custom;
     kprintf("  DMACON=$%04x INTENA=$%04x BPLCON0=$%04x blits=%u unmapped reads=%u writes=%u\n",
             c->dmacon, c->intena, c->regs[R_BPLCON0 >> 1], c->blits,
             a->unmapped_reads, a->unmapped_writes);
     dump_cpu();
+    if (a->df0.image) {
+        kprintf("  DF0: cylinder %u, %s\n", a->df0.cylinder,
+                a->df0.dirty || a->df0.track_written ? "written to" : "not written to");
+        floppy_flush(&a->df0);
+        if (a->df0.dirty) plat_adf_changed(a->df0.image);
+    }
     plat_present(a->framebuffer, DISPLAY_W, DISPLAY_H);
+}
+
+static void describe_disk(const uint8_t *adf)
+{
+    static const char *const fs[] = { "OFS", "FFS", "OFS-INTL", "FFS-INTL",
+                                      "OFS-DC", "FFS-DC", "OFS-LNFS", "FFS-LNFS" };
+    if (adf[0] == 'D' && adf[1] == 'O' && adf[2] == 'S' && adf[3] < 8)
+        kprintf("DF0: AmigaDOS disk (%s)\n", fs[adf[3]]);
+    else
+        kprintf("DF0: non-DOS disk (custom boot block)\n");
 }
 
 /* Copy the test program into a 512 KB ROM with a valid checksum. */
@@ -161,10 +179,16 @@ void kernel_main(void)
     rom_info_t ext_info;
     if (ext && rom_check(ext, ext_size, &ext_info) != ROM_OK) ext = 0;
     if (ext) kprintf("Extended ROM at $E00000: %s\n", ext_info.name);
+
+    int adf_wp = 0;
+    uint8_t *adf = builtin ? 0 : plat_adf(&adf_wp);
+    if (adf) describe_disk(adf);
     kputs("\n");
 
     amiga_init(&machine, chip_ram, rom, (uint32_t)rom_size);
     if (ext) amiga_set_ext_rom(&machine, ext, (uint32_t)ext_size);
+    if (adf) amiga_insert_disk(&machine, adf, adf_wp != 0);
+    machine.disk.speed = (uint32_t)plat_disk_speed();
     machine.framebuffer = framebuffer;
     int ok = chipset_selftest(&machine, &info);
 
@@ -176,7 +200,7 @@ void kernel_main(void)
         ok &= run_builtin_test(&machine);
         kprintf("\n%s. Halting.\n", ok ? "All checks passed" : "SOME CHECKS FAILED");
     } else {
-        run_kickstart(&machine);
+        run_kickstart(&machine, plat_run_seconds(adf ? 90 : 12));
         kprintf("\nChipset self-test %s. Halting.\n", ok ? "passed" : "FAILED");
     }
     plat_halt();

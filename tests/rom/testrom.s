@@ -6,6 +6,7 @@
 |   $1000 VERTB count   $1004 CIA-A timer count   $1008 main loop count
 |   $100C 1 if an FPU instruction trapped as line-F (68EC020 has no FPU)
 |   $1010 $C0DE once setup ran with the overlay off and RESET re-enabled it
+|   $1017 highest horizontal beam position seen in VHPOSR
 
         .text
         .globl  _start
@@ -39,6 +40,7 @@ start:
         clr.l   0x1004
         clr.l   0x1008
         clr.l   0x100C
+        clr.l   0x1014
         move.l  #linef, 0x2C            | vector 11: line-F emulator
         move.l  #vbl,   0x6C            | level 3 autovector
         move.l  #ciaint, 0x68           | level 2 autovector
@@ -54,6 +56,10 @@ start:
         move.w  #0x2000, %sr            | supervisor, interrupt mask 0
 loop:
         addq.l  #1, 0x1008
+        move.b  0xDFF007, %d0           | VHPOSR low byte: H position
+        cmp.b   0x1017, %d0
+        bls.s   loop
+        move.b  %d0, 0x1017             | new maximum
         bra.s   loop
 
 fail:

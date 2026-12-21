@@ -8,7 +8,14 @@ void amiga_init(amiga_t *a, uint8_t *chip_ram, const uint8_t *rom, uint32_t rom_
     a->chip_ram = chip_ram;
     a->rom = rom;
     a->rom_size = rom_size;
+    floppy_reset(&a->df0);             /* the drive keeps its head and disk over a RESET */
     amiga_reset_chips(a);
+}
+
+void amiga_insert_disk(amiga_t *a, uint8_t *adf, bool write_protected)
+{
+    if (adf) floppy_insert(&a->df0, adf, write_protected);
+    else floppy_eject(&a->df0);
 }
 
 void amiga_set_ext_rom(amiga_t *a, const uint8_t *rom, uint32_t size)
@@ -23,7 +30,8 @@ void amiga_reset_chips(amiga_t *a)
     cia_reset(&a->cia_a);
     cia_reset(&a->cia_b);
     gayle_reset(&a->gayle);
-    floppy_reset(&a->df0);
+    disk_reset(a);
+    floppy_control(&a->df0, 0xFF);     /* CIA-B port B floats high: drive deselected */
     a->eclock_accum = 0;
     amiga_update_irq(a);
 }
@@ -78,7 +86,14 @@ void amiga_run_line(amiga_t *a)
      * last line). Chipset DMA does not steal cycles from it yet. */
     if (a->cpu_enabled) {
         int32_t budget = (int32_t)cycles + a->cpu_carry;
-        while (budget > 0) budget -= cpu_execute(budget);
+        a->line_cycles = -a->cpu_carry;          /* overrun counts as already done */
+        while (budget > 0) {
+            a->in_cpu = true;
+            int used = cpu_execute(budget);
+            a->in_cpu = false;
+            budget -= used;
+            a->line_cycles += used;
+        }
         a->cpu_carry = budget;
     }
     a->cpu_cycles += cycles;
@@ -90,6 +105,7 @@ void amiga_run_line(amiga_t *a)
     cia_tick(&a->cia_a, e);
     cia_tick(&a->cia_b, e);
 
+    disk_run_line(a);
     display_line(a);
     cia_tod_pulse(&a->cia_b);                 /* CIA-B TOD counts hsync */
 
@@ -107,6 +123,15 @@ void amiga_run_line(amiga_t *a)
 void amiga_run_frame(amiga_t *a)
 {
     for (uint32_t i = 0; i < PAL_LINES_PER_FRAME; i++) amiga_run_line(a);
+}
+
+uint16_t amiga_hpos(const amiga_t *a)
+{
+    if (!a->in_cpu) return a->custom.hpos;
+    int32_t done = a->line_cycles + cpu_cycles_run();
+    if (done < 0) done = 0;
+    uint32_t h = (uint32_t)done / CPU_CYCLES_PER_CCK;
+    return (uint16_t)(h < PAL_CCKS_PER_LINE ? h : PAL_CCKS_PER_LINE - 1);
 }
 
 int amiga_irq_level(const amiga_t *a)

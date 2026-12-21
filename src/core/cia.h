@@ -45,6 +45,8 @@ void    cia_write(cia_t *c, int reg, uint8_t v);
 void    cia_tick(cia_t *c, uint32_t n);
 /* One TOD pulse (vsync for CIA-A, hsync for CIA-B). */
 void    cia_tod_pulse(cia_t *c);
+/* A falling edge on the FLAG input (CIA-B: the floppy index pulse). */
+void    cia_flag(cia_t *c);
 /* True while the CIA is asserting /IRQ. */
 bool    cia_irq(const cia_t *c);
 /* Effective pin levels on port A/B (outputs where DDR=1, inputs elsewhere). */

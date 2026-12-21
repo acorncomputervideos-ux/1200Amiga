@@ -6,6 +6,7 @@
 #include "../src/core/amiga.h"
 #include "../src/core/cpu.h"
 #include "../src/core/memory.h"
+#include "../src/core/mfm.h"
 #include "../src/core/rom.h"
 
 void plat_putc(char c) { (void)c; }   /* silence core logging in tests */
@@ -65,6 +66,7 @@ static void test_cpu(amiga_t *a)
     CHECK(vbl >= 49 && vbl <= 50);               /* 50 Hz                   */
     CHECK(cia >= 98 && cia <= 101);              /* ~709379 / 7094 = 100 Hz */
     CHECK(loops > 100000);
+    CHECK(chip[0x1017] > 200);                   /* beam H moves during a line */
     CHECK(a->custom.regs[0x180 >> 1] == (uint16_t)vbl);   /* COLOR00 */
     CHECK((cpu_sr() & 0x0700) == 0);             /* back at mask 0          */
 }
@@ -354,6 +356,107 @@ static void test_display(amiga_t *a)
     a->framebuffer = NULL;
 }
 
+static uint8_t adf[ADF_SIZE];
+
+static void fill_track_pattern(uint8_t *data, int track, uint8_t salt)
+{
+    for (int i = 0; i < ADF_TRACK_BYTES; i++) data[i] = (uint8_t)(i * 7 + track * 13 + salt + (i >> 9));
+}
+
+static void test_mfm(void)
+{
+    static uint16_t mfm[MFM_TRACK_WORDS];
+    static uint8_t in[ADF_TRACK_BYTES], out[ADF_TRACK_BYTES];
+    fill_track_pattern(in, 37, 1);
+    mfm_encode_track(mfm, in, 37);
+    CHECK(mfm[2] == MFM_SYNC && mfm[3] == MFM_SYNC);
+    /* MFM never has two adjacent 1 bits, nor more than three 0 bits in a row. */
+    int legal = 1;
+    for (int i = 4; i < ADF_SECTORS * MFM_SECTOR_WORDS; i++) {
+        uint32_t two = (uint32_t)mfm[i - 1] << 16 | mfm[i];
+        if (two & (two << 1)) legal = 0;
+        if (mfm[i] != MFM_SYNC && mfm[i - 1] != MFM_SYNC)
+            for (int b = 0; b < 13; b++) if (!((two >> b) & 0xF)) legal = 0;
+    }
+    CHECK(legal);
+    memset(out, 0, sizeof out);
+    CHECK(mfm_decode_track(mfm, MFM_TRACK_WORDS, out, 37) == 0x7FF);
+    CHECK(memcmp(in, out, sizeof in) == 0);
+    CHECK(mfm_decode_track(mfm, MFM_TRACK_WORDS, out, 36) == 0);      /* wrong track */
+    mfm[100] ^= 0x0100;                                                /* a data bit in sector 0 */
+    CHECK(mfm_decode_track(mfm, MFM_TRACK_WORDS, out, 37) == 0x7FE);   /* checksum catches it */
+}
+
+static int run_until_intreq(amiga_t *a, uint16_t bit, int max_lines)
+{
+    for (int i = 0; i < max_lines; i++) {
+        amiga_run_line(a);
+        if (a->custom.intreq & bit) return i + 1;
+    }
+    return -1;
+}
+
+static void test_disk_dma(amiga_t *a)
+{
+    for (int t = 0; t < ADF_TRACKS; t++) fill_track_pattern(adf + t * ADF_TRACK_BYTES, t, 0);
+    memset(chip, 0, sizeof chip);
+    amiga_init(a, chip, rom, sizeof rom);
+    amiga_insert_disk(a, adf, false);
+
+    /* Power-on: /CHNG low until the head is stepped with a disk in. */
+    bus_write8(a, 0xBFD100, 0x77);                 /* select DF0, motor on */
+    bus_write8(a, 0xBFD300, 0xFF);                 /* CIA-B DDRB: outputs  */
+    CHECK(!(bus_read8(a, 0xBFE001) & 0x04));
+    bus_write8(a, 0xBFD100, 0x74); bus_write8(a, 0xBFD100, 0x75);   /* step in  */
+    bus_write8(a, 0xBFD100, 0x76); bus_write8(a, 0xBFD100, 0x77);   /* step out */
+    CHECK(bus_read8(a, 0xBFE001) & 0x04);          /* disk present          */
+    CHECK(bus_read8(a, 0xBFE001) & 0x08);          /* not write-protected   */
+
+    /* Index pulses reach CIA-B FLAG: 5 turns a second. */
+    a->cia_b.icr_data = 0;
+    run_until_intreq(a, 0, PAL_LINES_PER_FRAME * 11);   /* just runs ~220 ms */
+    CHECK(a->cia_b.icr_data & CIA_ICR_FLG);
+
+    /* Read track 0 (cylinder 0, upper side 1 when /SIDE is low = track 1). */
+    wreg(a, 0x09E, 0x8000 | 0x0400);               /* ADKCON: WORDSYNC     */
+    wreg(a, 0x07E, MFM_SYNC);
+    wptr(a, 0x020, 0x10000);
+    wreg(a, R_DMACON, 0x8000 | DMA_EN | 0x0010);   /* disk DMA on          */
+    wreg(a, R_INTREQ, 0x7FFF);
+    wreg(a, 0x024, 0x8000 | 6400);
+    wreg(a, 0x024, 0x8000 | 6400);                 /* second write starts it */
+    int lines = run_until_intreq(a, INT_DSKBLK, 20000);
+    printf("  disk: track read in %d lines (%d ms)\n", lines, lines * 64 / 1000);
+    CHECK(lines > 3000 && lines < 7000);           /* ~200-400 ms at real speed */
+    CHECK(a->custom.intreq & INT_DSKSYN);
+    static uint16_t buf[6400];
+    for (int i = 0; i < 6400; i++) buf[i] = chip16(0x10000 + (uint32_t)i * 2);
+    static uint8_t got[ADF_TRACK_BYTES];
+    CHECK(mfm_decode_track(buf, 6400, got, 0) == 0x7FF);
+    CHECK(memcmp(got, adf, ADF_TRACK_BYTES) == 0);
+
+    /* Write cylinder 1, upper side (track 3) and check the ADF changed. */
+    bus_write8(a, 0xBFD100, 0x74); bus_write8(a, 0xBFD100, 0x75);   /* to cylinder 1 */
+    bus_write8(a, 0xBFD100, 0x71);                 /* /SIDE low: upper head  */
+    static uint8_t fresh[ADF_TRACK_BYTES];
+    static uint16_t mfm[MFM_TRACK_WORDS];
+    fill_track_pattern(fresh, 3, 99);
+    mfm_encode_track(mfm, fresh, 3);
+    for (int i = 0; i < MFM_TRACK_WORDS; i++) put16(0x20000 + (uint32_t)i * 2, mfm[i]);
+    wptr(a, 0x020, 0x20000);
+    wreg(a, R_INTREQ, 0x7FFF);
+    wreg(a, 0x024, 0xC000 | MFM_TRACK_WORDS);
+    wreg(a, 0x024, 0xC000 | MFM_TRACK_WORDS);
+    CHECK(run_until_intreq(a, INT_DSKBLK, 20000) > 0);
+    CHECK(memcmp(adf + 3 * ADF_TRACK_BYTES, fresh, ADF_TRACK_BYTES) == 0);
+    CHECK(a->df0.dirty);
+    CHECK(adf[2 * ADF_TRACK_BYTES] == (uint8_t)(2 * 13));   /* neighbour untouched */
+
+    /* Ejecting pulls /CHNG low again. */
+    amiga_insert_disk(a, NULL, false);
+    CHECK(!(bus_read8(a, 0xBFE001) & 0x04));
+}
+
 int main(void)
 {
     static amiga_t a;
@@ -365,6 +468,8 @@ int main(void)
     test_cia(&a);
     test_frame(&a);
     test_floppy(&a);
+    test_mfm();
+    test_disk_dma(&a);
     test_blitter(&a);
     test_display(&a);
     test_cpu(&a);
