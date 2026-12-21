@@ -27,6 +27,7 @@ _start:
     .long   0                       /* no PE header                       */
 
 real_start:
+    mov     x19, x0                 /* save DTB pointer (0 under U-Boot `go`) */
     mrs     x1, mpidr_el1
     and     x1, x1, #0xff
     cbnz    x1, park                /* secondary core: sleep              */
@@ -88,6 +89,8 @@ at_el1:
     b       2b
 
 3:  bl      mmu_init                /* identity map, caches on             */
+    ldr     x0, =boot_dtb           /* publish the DTB pointer to C         */
+    str     x19, [x0]               /* (x19 is callee-saved across mmu_init) */
     bl      kernel_main
 park:
     wfe

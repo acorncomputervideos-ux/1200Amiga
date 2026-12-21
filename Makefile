@@ -73,9 +73,14 @@ QEMU_ROM := $(if $(ROM),-device loader$(,)file=$(ROM)$(,)addr=0x48000000$(,)forc
             $(if $(EXT_ROM),-device loader$(,)file=$(EXT_ROM)$(,)addr=0x48080000$(,)force-raw=on) \
             $(if $(ADF),-device loader$(,)file=$(ADF)$(,)addr=0x48200000$(,)force-raw=on \
                         -device loader$(,)addr=0x481ffff0$(,)data=901120$(,)data-len=4)
-run-qemu: build/qemu/amiga1200.elf
+# PACK=file.pack delivers the Kickstart/disk the way kexec does on the device:
+# as an initrd named in the device tree. QEMU boots the arm64 Image (.bin) and
+# passes the DTB the same way, so this exercises the real on-device code path.
+# Otherwise ROM=/EXT_ROM=/ADF= place images at fixed addresses (U-Boot `go`).
+PACK ?=
+run-qemu: $(if $(PACK),build/qemu/amiga1200.bin,build/qemu/amiga1200.elf)
 	qemu-system-aarch64 -machine virt -cpu cortex-a53 -m 512M -nographic \
-	    -kernel $< $(QEMU_ROM)
+	    -kernel $< $(if $(PACK),-initrd $(PACK),$(QEMU_ROM))
 
 # ---- host -------------------------------------------------------------------
 HOST_CORE_OBJ := $(addprefix build/host/,$(CORE_SRC:.c=.o) $(CPU_SRC:.c=.o))
@@ -91,12 +96,15 @@ build/host/test_core: $(HOST_CORE_OBJ) build/host/tests/test_core.o
 build/host/mkfakerom: build/host/tools/mkfakerom.o build/host/src/core/rom.o
 	$(HOSTCC) -fsanitize=address,undefined $^ -lm -o $@
 
+build/host/mk1200pack: build/host/tools/mk1200pack.o
+	$(HOSTCC) -fsanitize=address,undefined $^ -o $@
+
 build/host/mkadf: build/host/tools/mkadf.o
 	$(HOSTCC) -fsanitize=address,undefined $^ -o $@
 build/testdisk.adf: build/host/mkadf
 	build/host/mkadf $@
 
-host: build/host/amiga1200 build/host/mkfakerom build/testdisk.adf
+host: build/host/amiga1200 build/host/mkfakerom build/host/mk1200pack build/testdisk.adf
 test: build/host/test_core
 	./build/host/test_core
 
