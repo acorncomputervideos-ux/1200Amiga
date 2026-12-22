@@ -8,7 +8,7 @@ untouched in a drawer.
 Status: an idea on paper, with a USB driver for it. No board has been built, and nothing has
 run on a CM4 yet.
 
-![Board outline, measured in photos](images/cm4-board-layout.svg)
+![The board with all parts placed, no tracks yet](images/cm4-board-placement.png)
 
 ## What is known, and from where
 
@@ -26,7 +26,7 @@ run on a CM4 yet.
 |---|---|---|
 | Module | **CM4 Lite** (no eMMC), without wireless to begin with | Lite is needed for the microSD card. Wireless needs an area without copper under its antenna |
 | Module connectors | 2 x Hirose DF40C-100DS-0.4V (1.5 mm) or DF40HC(3.0)-100DS-0.4V (3 mm) | the hardest parts to solder: let the board maker fit them |
-| microSD | socket on the module's SD pins | `SD_PWR_ON` needs a pull-up, or it does not start from the card. Reachable without opening the case, if there is a place |
+| microSD | socket on the module's SD pins, at the front edge of the right part | `SD_PWR_ON` needs a pull-up, or it does not start from the card. Reachable without opening the case, if there is a place |
 | HDMI | full size, from HDMI0 | pairs 100 ohm, matched to 0.15 mm within a pair; ESD protection |
 | USB | module's port -> hub | pair 90 ohm; `USB_OTG_ID` to ground |
 | Hub | a 7-port one (USB2517 or similar) for six: 4 sockets at the back, 1 inside, keyboard | a photo of a real THEA1200 shows four openings, USB 1 to USB 4. The CM4 IO Board's USB2514B has four ports: not enough here, as the keyboard needs one. Two of them in a row would also do |
@@ -131,5 +131,6 @@ towards you:
 | Keyboard plug | right edge | middle at 29.4 |
 | Plug of the lights | middle at 47 (less exact) | front edge |
 
-The outline is drawn from this: [cm4-board.kicad_pcb](../hardware/cm4-board/cm4-board.kicad_pcb),
-[PDF](../hardware/cm4-board/cm4-board-outline.pdf) in real size.
+The board is drawn from this, with a place for every part and no tracks yet:
+[cm4-board.kicad_pcb](../hardware/cm4-board/cm4-board.kicad_pcb),
+[PDF](../hardware/cm4-board/cm4-board-placement.pdf) in real size.

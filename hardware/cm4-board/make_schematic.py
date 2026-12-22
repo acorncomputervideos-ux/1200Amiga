@@ -129,7 +129,7 @@ class Sheet:
             v = v.replace('"', "'")
             return f'(property "{k}" "{v}" (at {round(x + px, 2)} {round(y - py, 2)} {a:g}) (effects (font (size 1.27 1.27)){j}{hide}))'
         power = lb.startswith('power:')
-        s.o.append('\n'.join([f'(symbol (lib_id "{lb}") (at {x} {y} 0) (unit {unit}) (in_bom {"no" if power else "yes"}) (on_board yes) (dnp {"yes" if dnp else "no"})', f'(uuid {uid("sym", s.name, ref, unit)})',
+        s.o.append('\n'.join([f'(symbol (lib_id "{lb}") (at {x} {y} 0) (unit {unit}) (in_bom {"no" if power or ref[:2] == "TP" else "yes"}) (on_board yes) (dnp {"yes" if dnp else "no"})', f'(uuid {uid("sym", s.name, ref, unit)})',
             prop('Reference', ref, 0, ' hide' if power else ''), prop('Value', value, 1, ' hide' if lb == 'power:PWR_FLAG' else ''), prop('Footprint', fp, 2, ' hide'), prop('Datasheet', '', 3, ' hide')]
             + ([prop('Note', note, 4, ' hide')] if note else [])
             + [f'(instances (project "{NAME}" (path "/{ROOT}/{s.id}" (reference "{ref}") (unit {unit})))))']))
@@ -209,15 +209,15 @@ n.update({57: 'SD_CLK', 62: 'SD_CMD', 63: 'SD_DAT0', 67: 'SD_DAT1', 69: 'SD_DAT2
 n.update({170: 'HDMI_D2_P', 172: 'HDMI_D2_N', 176: 'HDMI_D1_P', 178: 'HDMI_D1_N', 182: 'HDMI_D0_P', 184: 'HDMI_D0_N', 188: 'HDMI_CK_P', 190: 'HDMI_CK_N', 200: 'HDMI_SCL', 199: 'HDMI_SDA', 151: 'HDMI_CEC', 153: 'HDMI_HPD'})
 n.update({105: 'USB_UP_P', 103: 'USB_UP_N', 55: 'UART_TX', 51: 'UART_RX', 50: 'PWR_OFF', 48: 'PWR_INT_N', 46: None, 47: 'LED1_IO', 45: 'LED2_IO', 41: 'LED3_IO'})
 n.update({p: 'GND' for p in CM4_GND})
-M.part('M1', 'own:CM4_Lite', 'Compute Module 4 Lite', 85, 75, n, note='2x Hirose DF40C-100DS-0.4V(51)')
-M.part('M1', 'own:CM4_Lite', 'Compute Module 4 Lite', 85, 202, {p[0]: None for p in lib('own:CM4_Lite')[1][2]}, note='2x Hirose DF40C-100DS-0.4V(51)', unit=2)
+M.part('M1', 'own:CM4_Lite', 'Compute Module 4 Lite', 85, 75, n, 'own:CM4_Module', note='2x Hirose DF40C-100DS-0.4V(51)')
+M.part('M1', 'own:CM4_Lite', 'Compute Module 4 Lite', 85, 202, {p[0]: None for p in lib('own:CM4_Lite')[1][2]}, 'own:CM4_Module', note='2x Hirose DF40C-100DS-0.4V(51)', unit=2)
 M.r('R8', '0R', 175, 75, '+3V3', 'GPIO_VREF'); M.c('C10', '10u', 187, 75, '+5V', fp=SM['C8']); M.c('C11', '100n', 199, 75, '+5V'); M.c('C12', '10u', 211, 75, '+3V3', fp=SM['C8']); M.c('C13', '100n', 223, 75, '+3V3')
 M.flag('GPIO_VREF', 235, 71)
 M.part('J2', 'Connector_Generic:Conn_01x03', 'Serial: GND TX RX (3.3 V)', 280, 72, {1: 'GND', 2: 'UART_TX', 3: 'UART_RX'}, 'Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical')
 M.part('J3', 'Connector_Generic:Conn_01x02', 'RPIBOOT: join to load over USB', 330, 72, {1: 'RPIBOOT_N', 2: 'GND'}, 'Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical')
 M.part('J4', 'Connector_Generic:Conn_01x02', 'Fan 5 V', 380, 72, {1: '+5V', 2: 'GND'}, 'Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical')
 for i, (net, v) in enumerate((('GLOBAL_EN', 'GLOBAL_EN'), ('RUN_PG', 'RUN_PG'))): M.part(f'TP{4 + i}', 'Connector:TestPoint', v, 300 + 24 * i, 100, {1: net}, 'TestPoint:TestPoint_Pad_D1.5mm')
-M.part('J5', 'Connector_Generic:Conn_01x05', 'Lights, 1.25 mm', 215, 172, {1: 'LED1', 2: 'LED2', 3: 'LED3', 4: 'GND', 5: 'LED_COM'})
+M.part('J5', 'Connector_Generic:Conn_01x05', 'Lights, 1.25 mm', 215, 172, {5: 'LED1', 4: 'LED2', 3: 'LED3', 2: 'GND', 1: 'LED_COM'}, 'Connector_Molex:Molex_PicoBlade_53261-0571_1x05-1MP_P1.25mm_Horizontal', note='type to be checked')
 for i in (1, 2, 3): M.r(f'R{8 + i}', '470R', 250 + 12 * i, 172, f'LED{i}_IO', f'LED{i}')
 M.r('R12', '0R', 300, 172, '+3V3', 'LED_COM', dnp=True)
 M.text('The computer', 20, 20, 3, True)
@@ -225,7 +225,7 @@ M.text('HDMI 0, the one USB 2 port (USB_OTG_ID to ground: host), the SD pins of 
 M.text('Its pins that are not used', 30, 121, 2)
 M.text('For testing', 170, 40, 3, True)
 M.text('The three lights of the case', 200, 135, 3, True)
-M.text('Order as printed on the original board: LED1, LED2, LED3, GND and a supply (label hard to read, probably 3.3 V).\nR12 stays empty until that supply is measured.\nThe pins give or take a few mA, so the software can suit either kind of wiring.', 200, 142)
+M.text('Order as printed on the original board, from the left: LED1, LED2, LED3, GND and a supply (label hard to read, probably 3.3 V).\nR12 stays empty until that supply is measured. Pin 1 of this plug is on the right.\nThe pins give or take a few mA, so the software can suit either kind of wiring.', 200, 142)
 M.text('HOME button', 200, 200, 3, True)
 M.text('Nothing needed here: its plug (CON3) is on the board of the keyboard.\nWhich key it sends over USB is still to be found out.', 200, 207)
 
@@ -236,13 +236,13 @@ H.part('J7', 'Connector:HDMI_A_1.4', 'HDMI (TV)', 320, 90, {1: 'HDMI_D2_P', 3: '
 for u, x, (a, b) in (('U3', 70, ('D2', 'D1')), ('U4', 165, ('D0', 'CK'))):
     H.part(u, 'Power_Protection:TPD4E05U06DQA', 'TPD4E05U06DQA', x, 85, {1: f'HDMI_{a}_P', 10: f'HDMI_{a}_P', 2: f'HDMI_{a}_N', 9: f'HDMI_{a}_N', 4: f'HDMI_{b}_P', 7: f'HDMI_{b}_P', 5: f'HDMI_{b}_N', 6: f'HDMI_{b}_N', 3: 'GND', 8: 'GND'}, 'Package_SON:USON-10_2.5x1.0mm_P0.5mm')
 H.part('F1', 'Device:Polyfuse', '0.5A', 230, 85, {1: '+5V', 2: 'HDMI_5V'}, 'Fuse:Fuse_1812_4532Metric'); H.c('C14', '100n', 245, 85, 'HDMI_5V'); H.flag('HDMI_5V', 257, 81)
-H.part('J8', 'Connector:Micro_SD_Card', 'microSD', 290, 215, {1: 'SD_DAT2', 2: 'SD_DAT3', 3: 'SD_CMD', 4: 'SD_VDD', 5: 'SD_CLK', 6: 'GND', 7: 'SD_DAT0', 8: 'SD_DAT1', 9: 'GND'})
+H.part('J8', 'Connector:Micro_SD_Card_Det_Hirose_DM3AT', 'microSD', 290, 215, {1: 'SD_DAT2', 2: 'SD_DAT3', 3: 'SD_CMD', 4: 'SD_VDD', 5: 'SD_CLK', 6: 'GND', 7: 'SD_DAT0', 8: 'SD_DAT1', 9: None, 10: None, 11: 'GND'}, 'Connector_Card:microSD_HC_Hirose_DM3AT-SF-PEJM5')
 H.part('U5', 'Power_Management:AP2171W', 'AP2171W', 80, 215, {1: 'SD_VDD', 2: 'GND', 3: None, 4: 'SD_PWR_ON', 5: '+3V3'}, 'Package_TO_SOT_SMD:SOT-23-5')
 H.r('R15', '10k', 125, 215, '+3V3', 'SD_PWR_ON'); H.c('C15', '10u', 150, 215, 'SD_VDD', fp=SM['C8']); H.c('C16', '100n', 162, 215, 'SD_VDD'); H.c('C17', '1u', 174, 215, '+3V3')
 H.text('HDMI', 20, 25, 3, True)
 H.text('Straight from the module. U3, U4 protect against static; the lines run through them (pin 1 to 10, 2 to 9, 4 to 7, 5 to 6).\nBoard: pairs of 100 ohm, equal within 0.15 mm in a pair, shorter than 25 mm difference between pairs.', 20, 33)
 H.text('microSD card', 20, 160, 3, True)
-H.text('R15 switches the card on before any software runs. Without it the module cannot start from the card.\nThe holder is chosen once its place in the case is known.', 20, 168)
+H.text('R15 switches the card on before any software runs. Without it the module cannot start from the card.\nThe holder sits at the front edge of the right part: the card can be changed with the case open.', 20, 168)
 
 # ---- 4 hub ------------------------------------------------------------------------------
 U = Sheet('usb-hub', 'USB hub with 7 ports')
@@ -280,7 +280,7 @@ for i in range(1, 7):
     K.c(f'C{30 + 3 * (i - 1)}', '1u', 112, y, '+5V'); K.c(f'C{31 + 3 * (i - 1)}', '100u 10V', 126, y, v, fp=SM['C12']); K.c(f'C{32 + 3 * (i - 1)}', '100n', 146, y, v)
     K.part(f'U{12 + i}', 'Power_Protection:USBLC6-2SC6', 'USBLC6-2SC6', 195, y, {1: f'USB{i}_N', 6: f'USB{i}_N', 3: f'USB{i}_P', 4: f'USB{i}_P', 2: 'GND', 5: v}, 'Package_TO_SOT_SMD:SOT-23-6')
     if i < 6: K.part(f'J{8 + i}', 'Connector:USB_A', names[i], 262, y, {1: v, 2: f'USB{i}_N', 3: f'USB{i}_P', 4: 'GND', 5: 'GND'}, 'Connector_USB:USB_A_Molex_67643_Horizontal', note='exact type once the height is measured')
-    else: K.part('J14', 'Connector_Generic:Conn_01x06', 'Keyboard ribbon, 6 x 1.0 mm', 262, y, {1: v, 2: v, 3: 'USB6_N', 4: 'USB6_P', 5: 'GND', 6: 'GND'})
+    else: K.part('J14', 'Connector_Generic:Conn_01x06', 'Keyboard ribbon, 6 x 1.0 mm', 262, y, {1: v, 2: v, 3: 'USB6_N', 4: 'USB6_P', 5: 'GND', 6: 'GND'}, 'Connector_FFC-FPC:Molex_200528-0060_1x06-1MP_P1.00mm_Horizontal', note='type depends on the side of the contacts')
 K.text('Each socket has its own switch: 0.5 A at most,\na short circuit in one device does not stop the computer.', 300, 28, 1.8)
 K.text('The supply gives 3 A for everything: the module takes\nabout 1.4 A, so the sockets cannot all have 0.5 A at once.', 300, 40, 1.8)
 K.text('Order as printed on the board of the keyboard (CON4):\n5V, 5V, D-, D+, GND, GND. Contact 1 (5V) towards the\nback of the case, as on the original main board.\nTHE WRONG WAY ROUND IT CAN DESTROY THE KEYBOARD:\ncheck contacts and side of the ribbon before ordering.', 300, 235, 2, True)
@@ -306,7 +306,8 @@ open(f'{HERE}/{NAME}.kicad_sch', 'w').write(f'(kicad_sch (version 20230121) (gen
 ours = '\n'.join(own(n) for n in ('CM4_Lite', 'LTC2954-2', 'USB2517'))
 open(f'{HERE}/own.kicad_sym', 'w').write(f'(kicad_symbol_lib (version 20220914) (generator kicad_symbol_editor)\n{ours}\n)\n')
 open(f'{HERE}/sym-lib-table', 'w').write('(sym_lib_table\n  (version 7)\n  (lib (name "own")(type "KiCad")(uri "${KIPRJMOD}/own.kicad_sym")(options "")(descr "CM4, USB2517, LTC2954"))\n)\n')
-json.dump({'board': {}, 'libraries': {}, 'meta': {'filename': f'{NAME}.kicad_pro', 'version': 1}, 'net_settings': {'classes': [{'name': 'Default', 'clearance': .15, 'track_width': .15, 'via_diameter': .5, 'via_drill': .25}], 'meta': {'version': 3}},
+open(f'{HERE}/fp-lib-table', 'w').write('(fp_lib_table\n  (version 7)\n  (lib (name "own")(type "KiCad")(uri "${KIPRJMOD}/own.pretty")(options "")(descr "CM4"))\n)\n')
+json.dump({'board': {'design_settings': {'rules': {'min_copper_edge_clearance': .25, 'min_through_hole_diameter': .2, 'min_hole_to_hole': .25, 'min_clearance': .1, 'min_track_width': .1, 'min_via_diameter': .4}}}, 'libraries': {}, 'meta': {'filename': f'{NAME}.kicad_pro', 'version': 1}, 'net_settings': {'classes': [{'name': 'Default', 'clearance': .15, 'track_width': .15, 'via_diameter': .5, 'via_drill': .25}], 'meta': {'version': 3}},
            'schematic': {}, 'sheets': [], 'text_variables': {}}, open(f'{HERE}/{NAME}.kicad_pro', 'w'), indent=1)
 if os.environ.get('PARTS'): json.dump(PARTS, open(os.environ['PARTS'], 'w'))
 print(len(PARTS), 'parts')
