@@ -17,6 +17,7 @@ with a Compute Module 4; Pi4000 does not run on it.
 - `make_tracks.py`, `tracks.txt`: the tracks. HDMI, USB, supply and planes are drawn by rule. The rest
   came from the autorouter Freerouting, and around the hub from cm4-board, which is the same there.
   `make_tracks.py keep` draws the rules again and keeps the rest
+- `parts-list.csv`: the parts, with those still open. `REVIEW.md`: what a reviewer should look at
 
 ## How it works
 
@@ -24,7 +25,7 @@ with a Compute Module 4; Pi4000 does not run on it.
 |---|---|
 | Amiga | Tang Nano 20K with pins, on two 20-pin sockets. The disks are on a microSD card in its own slot, on its underside: lift it out to change the card |
 | Picture | the Tang Nano gives HDMI only at its own socket. A plug with a flat ribbon (20 wires, 0.5 mm) brings it to J6, and tracks to the TV socket at the back |
-| USB | Pico GP2 (D+), GP3 (D-) to the hub: four sockets at the back, one inside, the keyboard. At 12 Mbit/s, enough for keyboard, mouse and joysticks |
+| USB | Pico GP2 (D+), GP3 (D-) to the hub; or, if its program uses the Pico's own USB socket, a cable from there to the 4-pin plug J3: four sockets at the back, one inside, the keyboard. At 12 Mbit/s, enough for keyboard, mouse and joysticks |
 | Between the two | Tang 42, 41, 56, 54, 51 to Pico GP16 (MISO), 19 (MOSI), 17 (CS), 18 (clock), 22 (interrupt) |
 | 5 V | USB-C at the back, ON/OFF button. U5 and U19 let it into the modules but not back |
 | Lights | one always on; two follow pins 15 and 16 of the Tang Nano |
@@ -43,7 +44,7 @@ or of this repository.
 ## Checked
 
 - KiCad 9's electrical rules check: no errors, no warnings
-- all 514 pins of the 101 parts are on the net they were meant for
+- all 518 pins of the 102 parts are on the net they were meant for
 - the pins of the Tang Nano that are used: the same in two of Sipeed's pictures, from above and below
 - tracks: KiCad's rules show every line connected, no shorts, all distances kept (at least 0.15 mm,
   holes 0.2 mm). What it still lists is harmless: outlines of the sockets beyond the edge, holes sized
@@ -61,11 +62,11 @@ or of this repository.
 | What | Where |
 |---|---|
 | **Ribbon for HDMI: makers order the wires differently.** Drawn for a plug with the wires in HDMI order, HDMI pin 1 at contact 20 of J6. Measure the bought plug, then correct J6 and the tracks | J6, page 4 |
-| **Pico: the program must use GP2 and GP3 for USB.** Found for another project with the same FPGA Companion; NanoMig's own program is to be checked | M2, page 3 |
+| Pico: does its program use GP2 and GP3 for USB, or its own socket? The board can do both: with its own socket, a cable from micro-USB to a 4-pin plug goes to J3 | M2, page 3 |
 | Height: the modules sit about 11 mm above the board, the Tang's HDMI plug higher still. Is there room in the case? | M1, M2 |
 | Rows of the Tang Nano (20.32 mm apart) measured in a picture, to be checked on a real one | M1 |
 | Which wires of the lights are driven how, and their supply | J5 |
-| Pins of the LM66100 written from memory: check with the datasheet | U5, U19 |
+| LM66100: pins 1 to 5 agree with TI's datasheet, pin 6 (output) with a pin list of others, all as quoted by a search: look at the datasheet once more | U5, U19 |
 | Do Tang pins 15 and 16 show anything useful with NanoMig | page 3 |
 | Keyboard ribbon: side of the contacts. **The wrong way round it can destroy the keyboard** | J14 |
 | Pairs: widths calculated for four layers with 0.1 mm between the outer and the next layer; to be checked with the maker's layers | maker of the board |

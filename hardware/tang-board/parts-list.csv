@@ -1,0 +1,38 @@
+Quantity,References,Value,Footprint,Suggested part,Open
+1,C1,10u 16V,C_0805_2012Metric,10 uF 16 V X5R,
+10,C2 C17 C26 C27 C30 C33 C36 C39 C42 C45,1u,C_0402_1005Metric,any,
+17,C3 C7 C11 C16 C18 C19 C20 C21 C22 C23 C24 C32 C35 C38 C41 C44 C47,100n,C_0402_1005Metric,any,
+1,C4,330n,C_0402_1005Metric,any,
+8,C5 C6 C31 C34 C37 C40 C43 C46,100u 10V,C_1206_3216Metric,any,
+4,C8 C10 C15 C25,10u,C_0805_2012Metric,any,
+1,C9,22u,C_0805_2012Metric,any,
+2,C28 C29,"27p, to suit Y1",C_0402_1005Metric,any,to suit the crystal
+1,D1,SMF5.0CA,D_SMF,SMF5.0CA,
+1,J1,"USB-C, 5 V 3 A in",USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal,GCT USB4105-GF-A,
+1,J3,USB from the Pico: - D- D+ GND,PinHeader_1x04_P2.54mm_Vertical,any,
+1,J4,Fan 5 V,PinHeader_1x02_P2.54mm_Vertical,any,
+1,J5,"Lights, 1.25 mm",Molex_PicoBlade_53261-0571_1x05-1MP_P1.25mm_Horizontal,Molex 53261-0571,type to be confirmed by photo
+1,J6,"Ribbon from the Tang Nano, 20 x 0.5 mm",Hirose_FH12-20S-0.5SH_1x20-1MP_P0.50mm_Horizontal,Hirose FH12-20S-0.5SH(55),order of the wires depends on the ribbon
+1,J7,HDMI (TV),HDMI_A_Amphenol_10029449-x01xLF_Horizontal,Amphenol 10029449-111RLF,
+5,J9 J10 J11 J12 J13,USB-A socket,USB_A_Molex_67643_Horizontal,Molex 67643 series,height to be measured
+1,J14,"Keyboard ribbon, 6 x 1.0 mm",Molex_200528-0060_1x06-1MP_P1.00mm_Horizontal,Molex 200528-0060,type depends on the side of the contacts
+1,M1,Tang Nano 20K,TangNano20K_Socket,"Sipeed Tang Nano 20K with pins + 2 sockets 1x20, 2.54 mm, 8.5 mm high",
+1,M2,Raspberry Pi Pico H,Pico_Socket,"Raspberry Pi Pico H + 2 sockets 1x20, 2.54 mm, 8.5 mm high",
+1,Q1,DMP3013SFV,Diodes_PowerDI3333-8,Diodes DMP3013SFV-7,
+2,R1 R2,5.1k 1%,R_0402_1005Metric,any,
+2,R3 R5,100k,R_0402_1005Metric,any,
+3,R4 R7 R16,10k,R_0402_1005Metric,any,
+3,R9 R10 R11,470R,R_0402_1005Metric,any,
+1,R12,0R,R_0402_1005Metric,any,DO NOT FIT until the supply of the lights is known
+2,R13 R14,27R,R_0402_1005Metric,any,
+1,R17,12k 1%,R_0402_1005Metric,any,
+4,RN1 RN2 RN3 RN4,4x 10k,R_Array_Convex_4x0402,any,
+1,SW1,ON/OFF,SW_Tactile_SPST_Angled_PTS645Vx58-2LFS,"C&K PTS645V series, right angle",length of the plunger to be measured
+1,U1,LTC2954CTS8-2,TSOT-23-8,Analog Devices LTC2954CTS8-2,
+1,U2,AMS1117-3.3,SOT-223-3_TabPin2,AMS1117-3.3,
+2,U3 U4,TPD4E05U06DQA,USON-10_2.5x1.0mm_P0.5mm,TI TPD4E05U06DQAR,
+2,U5 U19,LM66100DCK,SOT-363_SC-70-6,TI LM66100DCKR,
+1,U6,USB2517-JZX,QFN-64-1EP_9x9mm_P0.5mm_EP7.15x7.15mm_ThermalVias,Microchip USB2517-JZX,
+6,U7 U8 U9 U10 U11 U12,TPS2051CDBV,SOT-23-5,TI TPS2051CDBVR,
+6,U13 U14 U15 U16 U17 U18,USBLC6-2SC6,SOT-23-6,ST USBLC6-2SC6,
+1,Y1,24 MHz,Crystal_SMD_3225-4Pin_3.2x2.5mm,any,

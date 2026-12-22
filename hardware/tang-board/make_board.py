@@ -163,11 +163,12 @@ def board():
     place('M2', *PICO, 270)
     place('J14', WIDTH - 4.2, Y(KEYBOARD_D), 90)        # contact 1, 5 V, towards the back
     place('J5', LIGHTS, 3.3, 180)
+    place('J3', 83.81, 25.0, 270)                       # contact 4, GND, at the left
     place('J6', 60.6, 38.0, 90)                         # ribbon comes from the right
     for ref, x, y, rot in re.findall(r'([A-Z]+\d+) ([\d.]+) ([\d.]+) (\d+)', SMALL): place(ref, float(x), float(y), int(rot))
     missing = set(PARTS) - done; missing = {m for m in missing if m[0] != '#'}
     assert not missing, missing
-    for s, x, y in (('TANG NANO 20K', 38, 39.2), ('PICO', 28, 17.15), ('FAN 5V GND', 110.3, 23.3), ('5V', 117, 22.4), ('3V3', 120, 22.4), ('GND', 123, 22.4)): text(s, x, y, 'F.SilkS', .8)
+    for s, x, y in (('TANG NANO 20K', 38, 39.2), ('PICO', 28, 17.15), ('GND', 76.19, 27.6), ('D+', 78.73, 27.6), ('D-', 81.27, 27.6), ('USB FROM PICO', 80, 29.4), ('FAN 5V GND', 110.3, 23.3), ('5V', 117, 22.4), ('3V3', 120, 22.4), ('GND', 123, 22.4)): text(s, x, y, 'F.SilkS', .8)
     b = DEPTH_L
     for i, x in enumerate([BUTTON, USBC, HDMI] + USB): dim((0, b), (x, b), 6 + 3.5 * i)
     dim((0, b), (WIDTH, b), 30.5); dim((0, 0), (LEFT, 0), -5); dim((0, 0), (0, b), -5, True); dim((WIDTH, Y(DEPTH_R)), (WIDTH, b), 6, True)
