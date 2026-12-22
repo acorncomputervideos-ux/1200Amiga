@@ -29,7 +29,7 @@ run on a CM4 yet.
 | microSD | socket on the module's SD pins | `SD_PWR_ON` needs a pull-up, or it does not start from the card. Reachable without opening the case, if there is a place |
 | HDMI | full size, from HDMI0 | pairs 100 ohm, matched to 0.15 mm within a pair; ESD protection |
 | USB | module's port -> hub | pair 90 ohm; `USB_OTG_ID` to ground |
-| Hub | one USB2514B, as on the CM4 IO Board: 3 sockets at the back and the keyboard | the original board has a fourth socket at the back and one inside. A picture of the case and the manual's drawing show three openings, [a review](https://www.datagubbe.se/emu1200/) counts four: look at a real one. If there are four, or for the inside one: a 7-port hub |
+| Hub | a 7-port one (USB2517 or similar) for six: 4 sockets at the back, 1 inside, keyboard | a photo of a real THEA1200 shows four openings, USB 1 to USB 4. The CM4 IO Board's USB2514B has four ports: not enough here, as the keyboard needs one. Two of them in a row would also do |
 | USB power | a current-limited switch per socket or pair | |
 | Power in | USB-C, 5 V 3 A, a 5.1 kohm resistor from each CC pin to ground | the CM4 wants 4.75 - 5.25 V and takes about 1.4 A under load; the rest is for USB devices |
 | Power button | a push button: once for on, two seconds for off ([manual](https://dl.retrogames.biz/manuals/thea1200/THEA1200%20User%20Manual%201.0.3.pdf)) | needs a push-button power chip (LTC2954 or similar) that switches the 5 V. Better if it tells Pi4000 first, so that a disk being written is finished |
@@ -84,8 +84,8 @@ Each step answers a question before the next one costs money.
 ## To measure
 
 First, without opening anything: print [the template](images/cm4-board-template.pdf) at 100 % and
-hold its strip against the back of the case. The spacing of the USB-C, HDMI and three USB
-openings in a picture of the case agrees with the board's sockets to 0.5 mm.
+hold its strip against the back of the case. The spacing of all seven openings in
+a photo of a real case agrees with the board's ports to about 0.2 mm; the scale itself still has to be checked.
 
 With calipers, in mm. Take the board out; from its back left corner:
 

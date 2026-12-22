@@ -3,7 +3,7 @@
 <text x="20" y="14" font-size="5.5" font-weight="bold">THEA1200 board, real size - paper test only</text>
 <text x="20" y="21">Print at 100 % ("actual size", not "fit to page") on A4, landscape. The line below must be exactly 100 mm long.</text>
 <path d="M20 28H120M20 25.5V30.5M120 25.5V30.5M70 26.5V29.5" stroke="#000" stroke-width=".3" fill="none"/><text x="123" y="29.3">100 mm</text>
-<text x="20" y="42" font-weight="bold">1. Strip for the back of the case</text><text x="20" y="47">Cut along the dashed line. Hold it under the openings, from behind: do the marks meet the middle of each opening? Is there an opening at USB 4?</text>
+<text x="20" y="42" font-weight="bold">1. Strip for the back of the case</text><text x="20" y="47">Cut along the dashed line. Hold it under the openings, from behind: do the marks meet the middle of each opening?</text>
 <rect x="20" y="52" width="145.2" height="20" fill="none" stroke="#000" stroke-width=".25" stroke-dasharray="2 1"/>
 <path d="M34.1 52V57" stroke="#c00" stroke-width=".3"/><rect x="31.10" y="57" width="6" height="5" fill="#dde3ea" stroke="#000" stroke-width=".25"/><text x="34.1" y="69" text-anchor="middle">power</text>
 <path d="M52.4 52V57" stroke="#c00" stroke-width=".3"/><rect x="47.90" y="57" width="9" height="3.2" fill="#dde3ea" stroke="#000" stroke-width=".25"/><text x="52.4" y="69" text-anchor="middle">USB-C</text>
@@ -11,7 +11,7 @@
 <path d="M98.7 52V57" stroke="#c00" stroke-width=".3"/><rect x="92.15" y="57" width="13.1" height="5.7" fill="#dde3ea" stroke="#000" stroke-width=".25"/><text x="98.7" y="69" text-anchor="middle">USB 1</text>
 <path d="M117.5 52V57" stroke="#c00" stroke-width=".3"/><rect x="110.95" y="57" width="13.1" height="5.7" fill="#dde3ea" stroke="#000" stroke-width=".25"/><text x="117.5" y="69" text-anchor="middle">USB 2</text>
 <path d="M136.5 52V57" stroke="#c00" stroke-width=".3"/><rect x="129.95" y="57" width="13.1" height="5.7" fill="#dde3ea" stroke="#000" stroke-width=".25"/><text x="136.5" y="69" text-anchor="middle">USB 3</text>
-<path d="M155.1 52V57" stroke="#c00" stroke-width=".3"/><rect x="148.55" y="57" width="13.1" height="5.7" fill="#dde3ea" stroke="#000" stroke-width=".25" stroke-dasharray="1 .7"/><text x="155.1" y="69" text-anchor="middle">USB 4 ?</text>
+<path d="M155.1 52V57" stroke="#c00" stroke-width=".3"/><rect x="148.55" y="57" width="13.1" height="5.7" fill="#dde3ea" stroke="#000" stroke-width=".25"/><text x="155.1" y="69" text-anchor="middle">USB 4</text>
 <text x="20" y="85" font-weight="bold">2. The board, seen from above</text><text x="20" y="90">Only for when the case is open anyway: lay it on the board and compare screws and ports.</text>
 <polygon points="20.00,156.20 41.90,156.20 41.90,159.30 165.20,159.30 165.20,115.10 87.30,115.10 87.30,95.00 20.00,95.00" fill="none" stroke="#000" stroke-width=".3"/>
 <rect x="25" y="102.8" width="55" height="40" fill="none" stroke="#36c" stroke-width=".25" stroke-dasharray="1.5 1"/><text x="52.5" y="123.3" text-anchor="middle" fill="#36c">Compute Module 4</text>
@@ -26,5 +26,5 @@
 <path d="M98.7 159.30v-5" stroke="#c00" stroke-width=".3"/><text x="98.7" y="164.3" text-anchor="middle">USB 1</text>
 <path d="M117.5 159.30v-5" stroke="#c00" stroke-width=".3"/><text x="117.5" y="164.3" text-anchor="middle">USB 2</text>
 <path d="M136.5 159.30v-5" stroke="#c00" stroke-width=".3"/><text x="136.5" y="164.3" text-anchor="middle">USB 3</text>
-<path d="M155.1 159.30v-5" stroke="#c00" stroke-width=".3"/><text x="155.1" y="164.3" text-anchor="middle">USB 4 ?</text>
+<path d="M155.1 159.30v-5" stroke="#c00" stroke-width=".3"/><text x="155.1" y="164.3" text-anchor="middle">USB 4</text>
 <text x="20" y="173.3">Positions measured in photos, about 1.5 mm off. Not for ordering a board.</text></svg>
