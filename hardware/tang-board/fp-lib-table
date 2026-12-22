@@ -1,0 +1,4 @@
+(fp_lib_table
+  (version 7)
+  (lib (name "own")(type "KiCad")(uri "${KIPRJMOD}/own.pretty")(options "")(descr "Tang Nano 20K, Pico"))
+)

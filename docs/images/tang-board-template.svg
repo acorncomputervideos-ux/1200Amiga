@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="297mm" height="210mm" viewBox="0 0 297 210" font-family="sans-serif" font-size="3.6">
+<rect width="297" height="210" fill="#fff"/>
+<text x="20.00" y="14.00" font-size="5.5" font-weight="bold">THEA1200 board for the Tang Nano 20K, real size</text>
+<text x="20.00" y="21.00" >For a paper test only.</text>
+<path d="M20 28H120M20 25.5V30.5M120 25.5V30.5M70 26.5V29.5" stroke="#000" stroke-width=".3" fill="none"/>
+<text x="123.00" y="29.30" >Print at 100 % on A4, landscape. This line must be 100 mm long.</text>
+<text x="20.00" y="42.00" font-weight="bold">1. Strip for the back of the case</text>
+<text x="20.00" y="47.00" >Cut along the dashed line and hold it under the openings: does each mark meet the middle of its opening?</text>
+<rect x="20" y="52" width="141.3" height="20" fill="none" stroke="#000" stroke-width=".25" stroke-dasharray="2 1"/>
+<path d="M33.10 52V57" stroke="#c00" stroke-width=".3"/><rect x="30.10" y="57" width="6" height="5" fill="#dde3ea" stroke="#000" stroke-width=".25"/>
+<text x="33.10" y="69.00" text-anchor="middle">ON/OFF</text>
+<path d="M50.57 52V57" stroke="#c00" stroke-width=".3"/><rect x="46.07" y="57" width="9" height="5" fill="#dde3ea" stroke="#000" stroke-width=".25"/>
+<text x="50.57" y="69.00" text-anchor="middle">POWER IN</text>
+<path d="M71.55 52V57" stroke="#c00" stroke-width=".3"/><rect x="64.05" y="57" width="15" height="5" fill="#dde3ea" stroke="#000" stroke-width=".25"/>
+<text x="71.55" y="69.00" text-anchor="middle">TV</text>
+<path d="M95.50 52V57" stroke="#c00" stroke-width=".3"/><rect x="88.95" y="57" width="13.1" height="5" fill="#dde3ea" stroke="#000" stroke-width=".25"/>
+<text x="95.50" y="69.00" text-anchor="middle">USB 1</text>
+<path d="M113.95 52V57" stroke="#c00" stroke-width=".3"/><rect x="107.40" y="57" width="13.1" height="5" fill="#dde3ea" stroke="#000" stroke-width=".25"/>
+<text x="113.95" y="69.00" text-anchor="middle">USB 2</text>
+<path d="M132.70 52V57" stroke="#c00" stroke-width=".3"/><rect x="126.15" y="57" width="13.1" height="5" fill="#dde3ea" stroke="#000" stroke-width=".25"/>
+<text x="132.70" y="69.00" text-anchor="middle">USB 3</text>
+<path d="M151.35 52V57" stroke="#c00" stroke-width=".3"/><rect x="144.80" y="57" width="13.1" height="5" fill="#dde3ea" stroke="#000" stroke-width=".25"/>
+<text x="151.35" y="69.00" text-anchor="middle">USB 4</text>
+<text x="20.00" y="85.00" font-weight="bold">2. The board, seen from above</text>
+<text x="20.00" y="90.00" >Only for when the case is open anyway: lay it on the board and compare screws, pins and ports.</text>
+<polygon points="20.00,95.00 84.50,95.00 84.50,113.70 161.30,113.70 161.30,156.50 40.50,156.50 40.50,153.15 20.00,153.15" fill="none" stroke="#000" stroke-width=".3"/>
+<rect x="23.10" y="122.92" width="54.04" height="22.55" fill="none" stroke="#36c" stroke-width=".25" stroke-dasharray="1.5 1"/>
+<text x="50.12" y="134.20" text-anchor="middle" fill="#36c">Tang Nano 20K</text>
+<rect x="27.50" y="101.65" width="51" height="21" fill="none" stroke="#36c" stroke-width=".25" stroke-dasharray="1.5 1"/>
+<text x="53.00" y="112.15" text-anchor="middle" fill="#36c">Raspberry Pi Pico</text>
+<circle cx="22.55" cy="151.10" r="1.35" fill="none" stroke="#c00" stroke-width=".25"/>
+<circle cx="26.65" cy="98.00" r="1.35" fill="none" stroke="#c00" stroke-width=".25"/>
+<circle cx="80.55" cy="98.10" r="1.35" fill="none" stroke="#c00" stroke-width=".25"/>
+<circle cx="88.30" cy="139.40" r="1.35" fill="none" stroke="#c00" stroke-width=".25"/>
+<circle cx="141.20" cy="139.30" r="1.35" fill="none" stroke="#c00" stroke-width=".25"/>
+<circle cx="22.60" cy="145.85" r="1.2" fill="none" stroke="#c00" stroke-width=".25"/>
+<circle cx="75.40" cy="98.10" r="1.2" fill="none" stroke="#c00" stroke-width=".25"/>
+<circle cx="92.35" cy="139.40" r="1.2" fill="none" stroke="#c00" stroke-width=".25"/>
+<circle cx="137.20" cy="139.30" r="1.2" fill="none" stroke="#c00" stroke-width=".25"/>
+<path d="M33.10 153.15v-5" stroke="#c00" stroke-width=".3"/>
+<text x="33.10" y="161.50" text-anchor="middle">ON/OFF</text>
+<path d="M50.57 156.50v-5" stroke="#c00" stroke-width=".3"/>
+<text x="50.57" y="161.50" text-anchor="middle">POWER IN</text>
+<path d="M71.55 156.50v-5" stroke="#c00" stroke-width=".3"/>
+<text x="71.55" y="161.50" text-anchor="middle">TV</text>
+<path d="M95.50 156.50v-5" stroke="#c00" stroke-width=".3"/>
+<text x="95.50" y="161.50" text-anchor="middle">USB 1</text>
+<path d="M113.95 156.50v-5" stroke="#c00" stroke-width=".3"/>
+<text x="113.95" y="161.50" text-anchor="middle">USB 2</text>
+<path d="M132.70 156.50v-5" stroke="#c00" stroke-width=".3"/>
+<text x="132.70" y="161.50" text-anchor="middle">USB 3</text>
+<path d="M151.35 156.50v-5" stroke="#c00" stroke-width=".3"/>
+<text x="151.35" y="161.50" text-anchor="middle">USB 4</text>
+<text x="20.00" y="170.50" >Measured in photos, using the original parts as rulers. Not for ordering a board.</text></svg>

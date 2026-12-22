@@ -1,0 +1,60 @@
+# Tang Nano 20K board for the THEA1200 case: circuit and places of the parts
+
+A board in the shape of the THEA1200's main board, that carries two bought modules on
+sockets: a Sipeed Tang Nano 20K, which becomes an Amiga with
+[NanoMig](https://github.com/MiSTle-Dev/NanoMig), and a Raspberry Pi Pico H for keyboard,
+mouse and joysticks. It is the other way to do what [cm4-board](../cm4-board/README.md) does
+with a Compute Module 4; Pi4000 does not run on it.
+
+**Draft 1: circuit and places, no tracks yet. Never built. Not for ordering.**
+
+![The board with a place for every part](../../docs/images/tang-board-placement.png)
+
+- `tang-board.pdf`: the circuit, six pages; `tang-board-placement.pdf`: the board in real size
+- `tang-board.kicad_pro`: open this in KiCad 7 or later
+- `make_schematic.py`, `make_module_footprint.py`, `make_board.py`: made them, from lists of
+  parts, nets, sizes and places. Do not run them again once something is changed in KiCad
+
+## How it works
+
+| | |
+|---|---|
+| Amiga | Tang Nano 20K with pins, on two 20-pin sockets. The disks are on a microSD card in its own slot, on its underside: lift it out to change the card |
+| Picture | the Tang Nano gives HDMI only at its own socket. A plug with a flat ribbon (20 wires, 0.5 mm) brings it to J6, and tracks to the TV socket at the back |
+| USB | Pico GP2 (D+), GP3 (D-) to the hub: four sockets at the back, one inside, the keyboard. At 12 Mbit/s, enough for keyboard, mouse and joysticks |
+| Between the two | Tang 42, 41, 56, 54, 51 to Pico GP16 (MISO), 19 (MOSI), 17 (CS), 18 (clock), 22 (interrupt) |
+| 5 V | USB-C at the back, ON/OFF button. U5 and U19 let it into the modules but not back |
+| Lights | one always on; two follow pins 15 and 16 of the Tang Nano |
+
+Shape, screws, sockets at the back, hub, power switch: the same as cm4-board, with the same
+open questions about sizes.
+
+## What NanoMig can do
+
+Known from its web pages and forum as found by a search, not tried here. Its older texts say
+no AGA on this module; the page of the beta release 0.11 lists A1200, AGA and 68020 for the
+Tang Nano 20K. The module has 8 MB in all: 2 MB chip and 4 to 5.5 MB fast memory. Reports: some
+games need more, crashes with 5.5 MB, and slower than a fast emulator. Kickstart files are not part of it
+or of this repository.
+
+## Checked
+
+- KiCad 9's electrical rules check: no errors, no warnings
+- all 514 pins of the 101 parts are on the net they were meant for
+- the pins of the Tang Nano that are used: the same in two of Sipeed's pictures, from above and below
+- no part is on top of another. The plug of the lights is closer than recommended to the front
+  socket of the Pico (they do not touch)
+
+## Open
+
+| What | Where |
+|---|---|
+| **Ribbon for HDMI: makers order the wires differently.** Measure the bought plug, then correct J6 | J6, page 4 |
+| **Pico: the program must use GP2 and GP3 for USB.** Found for another project with the same FPGA Companion; NanoMig's own program is to be checked | M2, page 3 |
+| Height: the modules sit about 11 mm above the board, the Tang's HDMI plug higher still. Is there room in the case? | M1, M2 |
+| Rows of the Tang Nano (20.32 mm apart) measured in a picture, to be checked on a real one | M1 |
+| Which wires of the lights are driven how, and their supply | J5 |
+| Pins of the LM66100 written from memory: check with the datasheet | U5, U19 |
+| Do Tang pins 15 and 16 show anything useful with NanoMig | page 3 |
+| Keyboard ribbon: side of the contacts. **The wrong way round it can destroy the keyboard** | J14 |
+| Tracks | all |
