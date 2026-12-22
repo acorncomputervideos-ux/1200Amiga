@@ -48,14 +48,14 @@ or of this repository.
 - the pins of the Tang Nano that are used: the same in two of Sipeed's pictures, from above and below
 - tracks: KiCad's rules show every line connected, no shorts, all distances kept (at least 0.15 mm,
   holes 0.2 mm). What it still lists is harmless: outlines of the sockets beyond the edge, holes sized
-  on purpose, R12 left empty, a few loose track ends, and the plug of the lights (below)
+  on purpose, R12 left empty, and two places where parts are closer than recommended
 - HDMI: 25 to 30 mm, equal within 0.1 mm in a pair. The ribbon turns back on itself, so its wires arrive
   in the opposite order; the four pairs cross at the bottom of the board, over ground of their own
 - USB: pairs equal within 0.5 mm, the socket inside 3.7 mm, which USB 2 allows
 - 5 V: calculated loss in the copper about 20 mV from the socket to the furthest user
 - on a real THEA1200, with a ruler: middle of POWER IN to middle of USB 4 is 100.8 mm, as drawn
-- no part is on top of another. The plug of the lights is closer than recommended to the front
-  socket of the Pico (they do not touch)
+- no part is on top of another. Closer than recommended, but not touching: the plug of the
+  lights and the front socket of the Pico; the plug of the keyboard and U2
 
 ## Open
 
@@ -68,6 +68,6 @@ or of this repository.
 | Which wires of the lights are driven how, and their supply | J5 |
 | LM66100: pins 1 to 5 agree with TI's datasheet, pin 6 (output) with a pin list of others, all as quoted by a search: look at the datasheet once more | U5, U19 |
 | Do Tang pins 15 and 16 show anything useful with NanoMig | page 3 |
-| Keyboard ribbon: side of the contacts. **The wrong way round it can destroy the keyboard** | J14 |
+| Keyboard ribbon: contacts below, fit TE 84952-6; above, 84953-6. The board is the same for both. The order (5V, 5V, D-, D+, GND, GND) is from the labels on the keyboard's board: measure before the first start, **the wrong way round it can destroy the keyboard** | J14 |
 | Pairs: widths calculated for four layers with 0.1 mm between the outer and the next layer; to be checked with the maker's layers | maker of the board |
 | Review by somebody who has made such boards | all |

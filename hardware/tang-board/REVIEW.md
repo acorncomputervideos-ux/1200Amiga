@@ -8,7 +8,7 @@ Four layers, 1.6 mm: parts and fast pairs / ground / 5 V, with 3.3 V round the h
 HDMI crossing / other lines. Smallest track 0.12 mm, distance 0.15 mm, hole 0.2 mm in a 0.45 mm via.
 
 1. **Power in** (page 2). USB-C with 5.1 k on each CC pin, LTC2954-2, P-channel DMP3013SFV with soft start
-   (C2, C3, R4). Is KILL (R5 to VBUS_IN) right at switch-on? Is the inrush into the 200 uF at C5 and C6 acceptable?
+   (C2, C3, R4). KILL is pulled up by R5 to VBUS_IN (the chip ignores it for the first 512 ms). Is the inrush into the 200 uF at C5 and C6 acceptable?
 2. **LM66100** U5, U19 (page 3): CE joined to VOUT to block reverse current. Pins and 1.5 A limit.
 3. **Tang Nano 20K**: is its 5 V pin an input, and may the board feed it there? Rows 20.32 mm apart?
 4. **HDMI** (page 4): pairs change layer twice; 0.12 mm wide, 0.18 mm apart, aiming at 100 ohm with 0.1 mm
@@ -17,7 +17,7 @@ HDMI crossing / other lines. Smallest track 0.12 mm, distance 0.15 mm, hole 0.2 
    Its upstream port is driven at 12 Mbit/s by the Pico, by GP2 and GP3 through 27 ohm, or by a cable at J3.
 6. **AMS1117** U2: up to 0.8 W; is the copper round it enough?
 7. **USB-C socket** J1: its legs come within 0.3 mm of the edge of the board.
-8. **Lights plug** J5 and the front socket of the Pico: 0.1 to 0.2 mm closer than the recommended room for assembly.
+8. Closer than the recommended room for assembly: J5 and the front socket of the Pico, J14 and U2.
 9. Widths of the 5 V paths at 3 A. Calculated loss in the copper about 20 mV; heat was not calculated.
 
 What must be measured on the real machine is in [README.md](README.md) under "Open".

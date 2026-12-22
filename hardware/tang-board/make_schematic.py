@@ -272,10 +272,10 @@ for i in range(1, 7):
     K.c(f'C{30 + 3 * (i - 1)}', '1u', 112, y, '+5V'); K.c(f'C{31 + 3 * (i - 1)}', '100u 10V', 126, y, v, fp=SM['C12']); K.c(f'C{32 + 3 * (i - 1)}', '100n', 146, y, v)
     K.part(f'U{12 + i}', 'Power_Protection:USBLC6-2SC6', 'USBLC6-2SC6', 195, y, {1: f'USB{i}_N', 6: f'USB{i}_N', 3: f'USB{i}_P', 4: f'USB{i}_P', 2: 'GND', 5: v}, 'Package_TO_SOT_SMD:SOT-23-6')
     if i < 6: K.part(f'J{8 + i}', 'Connector:USB_A', names[i], 262, y, {1: v, 2: f'USB{i}_N', 3: f'USB{i}_P', 4: 'GND', 5: 'GND'}, 'Connector_USB:USB_A_Molex_67643_Horizontal', note='exact type once the height is measured')
-    else: K.part('J14', 'Connector_Generic:Conn_01x06', 'Keyboard ribbon, 6 x 1.0 mm', 262, y, {1: v, 2: v, 3: 'USB6_N', 4: 'USB6_P', 5: 'GND', 6: 'GND'}, 'Connector_FFC-FPC:Molex_200528-0060_1x06-1MP_P1.00mm_Horizontal', note='type depends on the side of the contacts')
+    else: K.part('J14', 'Connector_Generic:Conn_01x06', 'Keyboard ribbon, 6 x 1.0 mm', 262, y, {1: v, 2: v, 3: 'USB6_N', 4: 'USB6_P', 5: 'GND', 6: 'GND'}, 'Connector_FFC-FPC:TE_84952-6_1x06-1MP_P1.0mm_Horizontal', note='TE 84952-6 if the ribbon has its contacts below, 84953-6 if above: same pads')
 K.text('Each socket has its own switch: 0.5 A at most,\na short circuit in one device does not stop the computer.', 300, 28, 1.8)
 K.text('The supply gives 3 A for everything: the modules take\nabout 1 A, so the sockets cannot all have 0.5 A at once.', 300, 40, 1.8)
-K.text('Order as printed on the board of the keyboard (CON4):\n5V, 5V, D-, D+, GND, GND. Contact 1 (5V) towards the\nback of the case, as on the original main board.\nTHE WRONG WAY ROUND IT CAN DESTROY THE KEYBOARD:\ncheck contacts and side of the ribbon before ordering.', 300, 235, 2, True)
+K.text('Order as printed on the board of the keyboard (CON4):\n5V, 5V, D-, D+, GND, GND. Contact 1 (5V) towards the\nback of the case, as on the original main board.\nTHE WRONG WAY ROUND IT CAN DESTROY THE KEYBOARD:\ncheck the order with a meter before the first start.\nContacts of the ribbon below: TE 84952-6. Above: TE 84953-6. Same pads.', 300, 235, 2, True)
 
 # ---- the first page -------------------------------------------------------------------------
 SHEETS = [P, M, H, U, K]

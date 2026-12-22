@@ -16,7 +16,7 @@ def module(name, descr, length, width, rows, first, number):
     rect(-width / 2, -length / 2, width / 2, length / 2, 'F.Fab', .1); y0 = -length / 2 + first
     for s in (-1, 1):
         rect(s * rows / 2 - 1.27, y0 - 1.27, s * rows / 2 + 1.27, y0 + 49.53, 'F.SilkS', .12); rect(s * rows / 2 - 1.27, y0 - 1.27, s * rows / 2 + 1.27, y0 + 49.53, 'F.CrtYd', .05)   # the sockets: small parts may be between them
-    rect(-4, -length / 2, 4, -length / 2 + 5, 'F.SilkS', .12)                       # its USB socket: which way round
+    rect(-4, -length / 2, 4, -length / 2 + 3, 'F.SilkS', .12)                       # its USB socket: which way round
     for i in range(20):
         for s in (-1, 1): o.append(f'(pad "{number(i, s)}" thru_hole {"rect" if i == 0 and s < 0 else "oval"} (at {s * rows / 2:.2f} {y0 + 2.54 * i:.2f}) (size 1.7 1.7) (drill 1) (layers "*.Cu" "*.Mask"))')
     open(f'{HERE}/own.pretty/{name}.kicad_mod', 'w').write('\n'.join(o) + '\n)\n')

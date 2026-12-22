@@ -9,7 +9,7 @@
 (fp_rect (start -11.430 -25.690) (end -8.890 25.110) (stroke (width 0.05) (type solid)) (fill none) (layer "F.CrtYd"))
 (fp_rect (start 8.890 -25.690) (end 11.430 25.110) (stroke (width 0.12) (type solid)) (fill none) (layer "F.SilkS"))
 (fp_rect (start 8.890 -25.690) (end 11.430 25.110) (stroke (width 0.05) (type solid)) (fill none) (layer "F.CrtYd"))
-(fp_rect (start -4.000 -27.020) (end 4.000 -22.020) (stroke (width 0.12) (type solid)) (fill none) (layer "F.SilkS"))
+(fp_rect (start -4.000 -27.020) (end 4.000 -24.020) (stroke (width 0.12) (type solid)) (fill none) (layer "F.SilkS"))
 (pad "L1" thru_hole rect (at -10.16 -24.42) (size 1.7 1.7) (drill 1) (layers "*.Cu" "*.Mask"))
 (pad "R1" thru_hole oval (at 10.16 -24.42) (size 1.7 1.7) (drill 1) (layers "*.Cu" "*.Mask"))
 (pad "L2" thru_hole oval (at -10.16 -21.88) (size 1.7 1.7) (drill 1) (layers "*.Cu" "*.Mask"))
