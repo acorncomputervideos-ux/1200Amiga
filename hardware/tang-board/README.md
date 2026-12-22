@@ -18,6 +18,7 @@ with a Compute Module 4; Pi4000 does not run on it.
   came from the autorouter Freerouting, and around the hub from cm4-board, which is the same there.
   `make_tracks.py keep` draws the rules again and keeps the rest
 - `parts-list.csv`: the parts, with those still open. `REVIEW.md`: what a reviewer should look at
+- `pcbway/`: files to ask for a price for one populated board. Draft, not for production
 
 ## How it works
 
