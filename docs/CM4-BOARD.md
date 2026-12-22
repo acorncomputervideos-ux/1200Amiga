@@ -34,7 +34,7 @@ run on a CM4 yet.
 | Power in | USB-C, 5 V 3 A, a 5.1 kohm resistor from each CC pin to ground | the CM4 wants 4.75 - 5.25 V and takes about 1.4 A under load; the rest is for USB devices |
 | Power button | a push button: once for on, two seconds for off ([manual](https://dl.retrogames.biz/manuals/thea1200/THEA1200%20User%20Manual%201.0.3.pdf)) | needs a push-button power chip (LTC2954 or similar) that switches the 5 V. Better if it tells Pi4000 first, so that a disk being written is finished |
 | HOME button | on the side of the case, in the manual | where its wire goes is not known; it could open the F11 menu |
-| Lights | the 5-wire plug: LED1, LED2, LED3, GND and a supply (label hard to read) | power and disk lights through transistors |
+| Lights | the 5-wire plug: LED1, LED2, LED3, GND and a supply (label hard to read) | straight from three GPIO pins through 470 ohm |
 | Cooling | heatsink on the module; pads for a fan | |
 | For testing | pads for serial (GPIO14, 15), `nRPIBOOT`, `RUN_PG`, `GLOBAL_EN` | |
 
@@ -46,7 +46,10 @@ CM4 pins: 5 V 77, 79, 81, 83, 85, 87 - USB D- 103, D+ 105, `USB_OTG_ID` 101 -
 HDMI0 TX2 170/172, TX1 176/178, TX0 182/184, clock 188/190, SDA 199, hotplug 153,
 CEC 151 - SD clock 57, command 62, data 63, 67, 69, 61, `SD_PWR_ON` 75 -
 `GPIO_VREF` 78 to 3.3 V (84, 86) - `RUN_PG` 92, `nRPIBOOT` 93, `GLOBAL_EN` 99.
-Check them against the datasheet again when drawing the circuit.
+Checked against the datasheet again for the circuit.
+
+**The circuit is drawn: [hardware/cm4-board](../hardware/cm4-board/README.md)**, a first draft
+as a KiCad project and [PDF](../hardware/cm4-board/cm4-board.pdf), with a list of what is still open.
 
 The CM5 is for later: other pins in places, and Pi4000 for that chip knows the
 Pi 500 only.
@@ -78,7 +81,7 @@ Each step answers a question before the next one costs money.
 3. **CM4 Lite on a CM4 IO Board.** Does the USB driver work on the real thing?
 4. **Measure** (below), draw the outline, print it on paper at 1:1, then in 3D with the
    ports, and try it in the case.
-5. **Circuit and board**, looked over by somebody who has made one with a CM4.
+5. **Circuit** (draft 1 is there) **and board**, looked over by somebody who has made one with a CM4.
 6. **Two to five boards**, fitted by the maker. Expect a second round.
 
 ## To measure

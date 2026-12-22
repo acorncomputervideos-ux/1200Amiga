@@ -1,0 +1,25 @@
+{
+ "board": {},
+ "libraries": {},
+ "meta": {
+  "filename": "cm4-board.kicad_pro",
+  "version": 1
+ },
+ "net_settings": {
+  "classes": [
+   {
+    "name": "Default",
+    "clearance": 0.15,
+    "track_width": 0.15,
+    "via_diameter": 0.5,
+    "via_drill": 0.25
+   }
+  ],
+  "meta": {
+   "version": 3
+  }
+ },
+ "schematic": {},
+ "sheets": [],
+ "text_variables": {}
+}
