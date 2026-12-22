@@ -63,7 +63,7 @@ or of this repository.
 |---|---|
 | **Ribbon for HDMI: makers order the wires differently.** Drawn for a plug with the wires in HDMI order, HDMI pin 1 at contact 20 of J6. Measure the bought plug, then correct J6 and the tracks | J6, page 4 |
 | Pico: does its program use GP2 and GP3 for USB, or its own socket? The board can do both: with its own socket, a cable from micro-USB to a 4-pin plug goes to J3 | M2, page 3 |
-| Height: the modules with the HDMI plug need about 22 mm above the board (estimate). Pictures suggest 27 mm or more: the lower edge of the rear wall is 13 to 18 mm above the board, and the lid adds about 25 mm at the back, less towards the keyboard. Check: from the middle of a USB port to the top edge of the case at the back should be at least 32 mm, measured straight up outside | M1, M2 |
+| Height: the modules with the HDMI plug need about 22 mm above the board (estimate); pictures suggest 27 mm or more, and the owner of the machine reports that the modules fit (no figure noted) | M1, M2 |
 | Rows of the Tang Nano (20.32 mm apart) measured in a picture, to be checked on a real one | M1 |
 | Lights: plug (Molex PicoBlade, 5 x 1.25 mm) and order (LED1, LED2, LED3, GND, supply) agree with photos and a teardown video. Open: 3.3 V or 5 V, and low or high level. **The board can do all four**: start with J15 at 3V3 and J16 empty; if the lights do the opposite of what they should, put a jumper on J16; only if they stay dark both ways, try 5V | J5, J15, J16 |
 | LM66100: pins 1 to 5 agree with TI's datasheet, pin 6 (output) with a pin list of others, all as quoted by a search: look at the datasheet once more | U5, U19 |
