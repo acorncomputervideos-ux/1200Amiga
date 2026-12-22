@@ -52,6 +52,7 @@ or of this repository.
   in the opposite order; the four pairs cross at the bottom of the board, over ground of their own
 - USB: pairs equal within 0.5 mm, the socket inside 3.7 mm, which USB 2 allows
 - 5 V: calculated loss in the copper about 20 mV from the socket to the furthest user
+- on a real THEA1200, with a ruler: middle of POWER IN to middle of USB 4 is 100.8 mm, as drawn
 - no part is on top of another. The plug of the lights is closer than recommended to the front
   socket of the Pico (they do not touch)
 

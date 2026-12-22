@@ -54,7 +54,7 @@ That says the drawing is consistent. It does not say that the board works.
 | Keyboard ribbon: the order is known from the labels on the keyboard's board (5V, 5V, D-, D+, GND, GND). Open: which side of the ribbon has the contacts, so which type of plug (the one drawn is a placeholder). **The wrong way round it can destroy the keyboard** | J14, page 6 |
 | Lights: order known (LED1, LED2, LED3, GND, supply; 1.25 mm). Open: exact plug (the one drawn is a placeholder), and the voltage of the supply | J5, page 3 |
 | HOME button: goes to the keyboard's board, nothing needed here. Open: which key it sends | software |
-| Size of the board: 0.3 mm error expected, to be measured on the real thing | outline |
+| Size of the board: POWER IN to USB 4 measured on a real one, 100.8 mm as drawn. The rest (screws, depth, button) is from photos, 0.3 mm error expected | outline |
 | Height of the button and sockets, length of the button's plunger, card holder | SW1, J9 to J13, J8 |
 | USB-C socket: its legs come within 0.3 mm of the board's edge; ask the maker, or take a longer type | J1 |
 | Height of the module above the board, and free space in the case | M1 |
