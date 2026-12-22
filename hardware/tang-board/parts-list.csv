@@ -12,7 +12,7 @@ Quantity,References,Value,Footprint,Suggested part,Open
 1,J3,USB from the Pico: - D- D+ GND,PinHeader_1x04_P2.54mm_Vertical,any,
 1,J4,Fan 5 V,PinHeader_1x02_P2.54mm_Vertical,any,
 1,J5,"Lights, 1.25 mm",Molex_PicoBlade_53261-0571_1x05-1MP_P1.25mm_Horizontal,Molex 53261-0571,"looks right in photos (size, 1.25 mm); try the real plug before ordering many"
-1,J6,"Ribbon from the Tang Nano, 20 x 0.5 mm",Hirose_FH12-20S-0.5SH_1x20-1MP_P0.50mm_Horizontal,Hirose FH12-20S-0.5SH(55),order of the wires depends on the ribbon
+1,J6,"Micro HDMI, from the Tang Nano",HDMI_Micro-D_Molex_46765-0x01,Molex 46765 series (the 0x01 version of the footprint),"also needed: thin cable, HDMI to micro HDMI, about 30 cm"
 1,J7,HDMI (TV),HDMI_A_Amphenol_10029449-x01xLF_Horizontal,Amphenol 10029449-111RLF,
 5,J9 J10 J11 J12 J13,USB-A socket,USB_A_Molex_67643_Horizontal,Molex 67643 series,height to be measured
 1,J14,"Keyboard ribbon, 6 x 1.0 mm",TE_84952-6_1x06-1MP_P1.0mm_Horizontal,TE 84952-6,

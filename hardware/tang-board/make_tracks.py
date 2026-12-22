@@ -56,22 +56,27 @@ def link(net, a, b, *pts, w=.15):                    # two pads joined by hand
 
 def hand():
     W, P = .15, .30                                  # 90 ohm over ground 0.1 mm below
-    # --- HDMI, 100 ohm. The ribbon arrives in the opposite order, so the lanes dive below J6 (there is ground
-    # above them in the third layer) and come up again at the protection, in the order of the TV socket
+    # --- HDMI, 100 ohm. Both sockets face outwards, so the pairs arrive in the opposite order: they dive below J6
+    # (there is ground above them in the third layer) and come up again at the protection, in the order of the TV socket
     H = .12
-    for i, (n, pp, pn, u, up, un) in enumerate((('HDMI_D2', 20, 18, 'U3', (1, 10), (2, 9)), ('HDMI_D1', 17, 15, 'U3', (4, 7), (5, 6)), ('HDMI_D0', 14, 12, 'U4', (1, 10), (2, 9)), ('HDMI_CK', 11, 9, 'U4', (4, 7), (5, 6)))):
-        x1 = (57.35, 56.5, 56.9, 55.3)[i]; P1, N1 = (x1, PAD[f'J6.{pp}'][1]), (x1, PAD[f'J6.{pn}'][1]); q, r = PAD[f'{u}.{up[0]}'], PAD[f'{u}.{un[0]}']; P2, N2 = (q[0], 46.75), (r[0], 46.0)
-        yc = (P1[1] + N1[1]) / 2; xc = (q[0] + r[0]) / 2; y3 = 52.28 - .57 * i; jp, jn = PAD[f'J7.{3 * i + 1}'], PAD[f'J7.{3 * i + 3}']; L = []
-        for s, v1, pad, v2, a, b, j, k in (('P', P1, PAD[f'J6.{pp}'], P2, up[0], up[1], jp, 1), ('N', N1, PAD[f'J6.{pn}'], N2, un[0], un[1], jn, -1)):
+    #        pads P, N    vias P, N                          lane  y: along, turn     protection
+    for i, (n, pp, pn, vp, vn, xl, yl, yt, u, up, un) in enumerate((
+            ('HDMI_D2', 3, 5, (56.6, 10.0), (57.05, 10.55), 62.77, 9.6, 29.0, 'U3', (1, 10), (2, 9)), ('HDMI_D1', 6, 8, (60.11, 10.62), (60.11, 11.15), 62.07, 10.6, 28.4, 'U3', (4, 7), (5, 6)),
+            ('HDMI_D0', 9, 11, (56.4, 11.6), (56.95, 12.07), 61.37, 11.72, 27.8, 'U4', (1, 10), (2, 9)), ('HDMI_CK', 12, 14, (60.11, 12.28), (60.11, 12.84), 60.67, None, 27.2, 'U4', (4, 7), (5, 6)))):
+        q, r = PAD[f'{u}.{up[0]}'], PAD[f'{u}.{un[0]}']; P2, N2 = (q[0], 46.75), (r[0], 46.0); xc = (q[0] + r[0]) / 2; y3 = 52.28 - .57 * i; jp, jn = PAD[f'J7.{3 * i + 1}'], PAD[f'J7.{3 * i + 3}']; L = []
+        for s, v1, pad, v2, a, b, j, k in (('P', vp, PAD[f'J6.{pp}'], P2, up[0], up[1], jp, 1), ('N', vn, PAD[f'J6.{pn}'], N2, un[0], un[1], jn, -1)):
             net = f'{n}_{s}'; e = .15 * k; assert pad[2] == net == j[2] == PAD[f'{u}.{a}'][2], net
-            top1 = [pad[:2], v1]
-            low = [v1, (x1 + .4, yc - e)] + [(xc + e - .3, yc - e), (xc + e, yc - e + .3)] + [(xc + e, 45.6), (v2[0], 45.6 + abs(v2[0] - xc - e)), v2]
+            left = v1[0] < pad[0]; x0 = pad[0] + (-.45 if left else .47); d = abs(v1[1] - pad[1]); top1 = [pad[:2], (x0, pad[1])] + ([(x0 + (-d if left else d), v1[1])] if d < abs(v1[0] - x0) else []) + [v1]
+            t8 = e * .4142; dx = xl - xc
+            if not yl: yl = v1[1] - 9            # CK: straight down from its vias
+            dy = abs(v1[1] - (yl - e)); xs = v1[0] + dy
+            v0 = (v1[0] + (.34 if s == 'P' else .19), v1[1]); low = ([v1, v0, (xl + e, v0[1] + abs(xl + e - v0[0]))] if n == 'HDMI_CK' else [v1] + ([(xs, yl - e)] if xs < xl + e - .3 else []) + [(xl + e - .25, yl - e), (xl + e, yl - e + .25)]) + [(xl + e, yt + t8), (xc + e, yt + t8 + dx), (xc + e, 45.6), (v2[0], 45.6 + abs(v2[0] - xc - e)), v2]
             a, b = PAD[f'{u}.{a}'], PAD[f'{u}.{b}']; top2 = [v2, a[:2], b[:2], (b[0], y3 + e - .3), (b[0] - .3, y3 + e), (j[0] + .1, y3 + e), (j[0], y3 + e + .1), j[:2]]
-            seg(net, H, *top1); via(net, v1, v2); seg(net, H, *low, layer='B.Cu'); seg(net, H, *top2); L.append(sum(sum(map(math.dist, l, l[1:])) for l in (top1, low, top2)))
+            seg(net, H, *top1); via(net, v1, size=.45 if left else .4); via(net, v2); seg(net, H, *low, layer='B.Cu'); seg(net, H, *top2); L.append(sum(sum(map(math.dist, l, l[1:])) for l in (top1, low, top2)))
         SKEW[n] = L[::-1]
-    zone('GND', 'In2.Cu', [(54.2, 32.0), (62.6, 32.0), (62.6, 47.5), (54.2, 47.5)], 4)
+    zone('GND', 'In2.Cu', [(55.7, 8.9), (63.6, 8.9), (63.6, 47.5), (54.2, 47.5), (54.2, 27.8), (55.7, 27.8)], 4)
     # --- USB: Pico to hub, on the outside of all the others
-    pair('USB_UP', W, P, ('R14.2', 'R13.2'), ('x', 61.2), [(61.5, 10.6), (62.2, 10.6), (62.9, 11.3), (62.9, 19.7), (63.6, 20.4), (79.3, 20.4), (80.0, 21.1), (80.0, 23.0)], ('y', 23.5), ('J3.2', 'J3.3'))
+    pair('USB_UP', W, P, ('R14.2', 'R13.2'), ('x', 61.2), [(61.5, 17.8), (62.5, 17.8), (63.2, 18.5), (63.2, 19.7), (63.9, 20.4), (79.3, 20.4), (80.0, 21.1), (80.0, 23.0)], ('y', 23.5), ('J3.2', 'J3.3'))
     pair('USB_UP', W, P, ('J3.2', 'J3.3'), ('y', 26.5), [(80.0, 27.0), (80.0, 38.7), (80.7, 39.4), (107.45, 39.4), (108.2, 38.65), (108.2, 33.25), (108.95, 32.5), (115.2, 32.5)], ('x', 115.4), ('U6.58', 'U6.59'))
     # --- hub to the four sockets at the back
     for i, (pin, x0, y, turn) in {1: ((1, 2), 117.0, 40.15, -1), 2: ((3, 4), 118.0, 40.9, -1), 3: ((6, 7), 119.5, 41.65, -1), 4: ((8, 9), 120.5, 41.15, 1)}.items():
@@ -104,9 +109,14 @@ def hand():
     # --- ground at the protection of HDMI, next to the pins, and beside the places where the lanes change layer
     for u in ('U3', 'U4'):
         p, q = PAD[u + '.3'], PAD[u + '.8']; link('GND', u + '.3', u + '.8', w=.2); seg('GND', .2, p[:2], (p[0], 47.2)); via('GND', (p[0], 47.2))
-    via('GND', (62.1, 46.3), (55.65, 46.6), (55.6, 34.0), (54.6, 37.2), (58.85, 46.4))
-    for k in (19, 16, 13, 10): p = PAD[f'J6.{k}']; seg('GND', .2, p[:2], (60.1, p[1]))
-    seg('GND', .3, (60.1, PAD['J6.19'][1]), (60.1, PAD['J6.10'][1]))
+    via('GND', (62.1, 46.3), (55.65, 46.6), (58.85, 46.4))
+    # all grounds of the micro socket: a comb between its two rows of pins, from shell to shell (0.1 mm wide and apart, see
+    # tang-board.kicad_dru). Nothing may run below its body, so the vias stand in the strip beside the pins
+    seg('GND', .1, (58.6, 9.7), (58.6, 13.9)); seg('GND', .2, (58.6, 9.6), (58.95, 9.6)); seg('GND', .2, (58.6, 14.0), (58.95, 14.0))
+    seg('GND', .1, (58.6, 9.6), (58.6, 9.7)); seg('GND', .1, (58.6, 13.9), (58.6, 14.0))
+    for k in (4, 7, 10, 13, 16): p = PAD[f'J6.{k}']; seg('GND', .1, p[:2], (58.6, p[1]))
+    p = PAD['J6.18']; seg('HDMI_SDA', .12, p[:2], (59.75, p[1]), (60.11, 13.4)); via('HDMI_SDA', (60.11, 13.4), size=.4)
+    for k, pts in ((15, [(56.5, 12.8)]), (17, [(57.15, 13.2), (57.05, 13.3)]), (19, [(57.55, 13.6), (57.05, 14.1)])): p = PAD[f'J6.{k}']; seg(p[2], .15, p[:2], *pts); via(p[2], pts[-1])
     # --- supply pins of the hub between the pairs
     for pin, c in ((5, 'C18'), (10, 'C19')):
         p, q, g = PAD[f'U6.{pin}'], PAD[c + '.1'], PAD[c + '.2']; seg('+3V3_HUB', .2, p[:2], q[:2]); via('+3V3_HUB', (p[0], 36.8)); seg('GND', .2, g[:2], (g[0], 39.2)); via('GND', (g[0], 39.2))
@@ -214,7 +224,7 @@ def finish():
     lines aside (they are then drawn again), but never a pair, a pad or anything else drawn by hand"""
     import heapq, itertools, cv2, numpy as np
     G = 10; NX, NY = 1414, 616; LAY = (pcbnew.F_Cu, pcbnew.B_Cu); PLANES = {'GND', '+5V', '+3V3_HUB', 'VBUS_IN'}
-    past = np.zeros((2, NY, NX), np.float32); power = ('USB1_5V', 'USB2_5V', 'USB3_5V', 'USB4_5V', 'USB5_5V', 'USB6_5V', 'HDMI_5V', 'TANG_5V', 'PICO_5V', 'LED_COM', 'LED_SUP')
+    past = np.zeros((2, NY, NX), np.float32); power = ('USB1_5V', 'USB2_5V', 'USB3_5V', 'USB4_5V', 'USB5_5V', 'USB6_5V', 'TANG_5V', 'PICO_5V', 'LED_COM', 'LED_SUP')
     def mask(items, l, grow):
         m = np.zeros((NY, NX), np.uint8)
         for i in items:

@@ -24,7 +24,7 @@ with a Compute Module 4; Pi4000 does not run on it.
 | | |
 |---|---|
 | Amiga | Tang Nano 20K with pins, on two 20-pin sockets. The disks are on a microSD card in its own slot, on its underside: lift it out to change the card |
-| Picture | the Tang Nano gives HDMI only at its own socket. A plug with a flat ribbon (20 wires, 0.5 mm) brings it to J6, and tracks to the TV socket at the back |
+| Picture | the Tang Nano gives HDMI only at its own socket. An ordinary thin cable, HDMI to micro HDMI, about 30 cm long, brings it to J6 at the front edge, and tracks to the TV socket at the back |
 | USB | Pico GP2 (D+), GP3 (D-) to the hub; or, if its program uses the Pico's own USB socket, a cable from there to the 4-pin plug J3: four sockets at the back, one inside, the keyboard. At 12 Mbit/s, enough for keyboard, mouse and joysticks |
 | Between the two | Tang 42, 41, 56, 54, 51 to Pico GP16 (MISO), 19 (MOSI), 17 (CS), 18 (clock), 22 (interrupt) |
 | 5 V | USB-C at the back, ON/OFF button. U5 and U19 let it into the modules but not back |
@@ -44,13 +44,14 @@ or of this repository.
 ## Checked
 
 - KiCad 9's electrical rules check: no errors, no warnings
-- all 541 pins of the 107 parts are on the net they were meant for
+- all 540 pins of the 107 parts are on the net they were meant for
 - the pins of the Tang Nano that are used: the same in two of Sipeed's pictures, from above and below
 - tracks: KiCad's rules show every line connected, no shorts, all distances kept (at least 0.15 mm,
   holes 0.2 mm). What it still lists is harmless: outlines of the sockets beyond the edge, holes sized
-  on purpose, one via that leads nowhere, and two places where parts are closer than recommended
-- HDMI: 25 to 30 mm, equal within 0.1 mm in a pair. The ribbon turns back on itself, so its wires arrive
-  in the opposite order; the four pairs cross at the bottom of the board, over ground of their own
+  on purpose, and three places where parts are closer than recommended
+- HDMI: 49 to 58 mm, equal within 1.1 mm in a pair. Both sockets face outwards, so the pairs arrive
+  in the opposite order; they cross at the bottom of the board, over ground of their own. At the pins of J6
+  tracks are 0.1 mm apart (`tang-board.kicad_dru`)
 - USB: pairs equal within 0.5 mm, the socket inside 3.7 mm, which USB 2 allows
 - 5 V: calculated loss in the copper about 20 mV from the socket to the furthest user
 - on a real THEA1200, with a ruler: middle of POWER IN to middle of USB 4 is 100.8 mm, as drawn
@@ -61,7 +62,7 @@ or of this repository.
 
 | What | Where |
 |---|---|
-| **Ribbon for HDMI: makers order the wires differently.** Drawn for a plug with the wires in HDMI order, HDMI pin 1 at contact 20 of J6. A user of Adafruit's forum gives another order for their kit (contacts 1 to 3: 5 V, 4 hot plug, 5 SDA, 6 SCL, 7 CEC, 8 GND, then for clock, D0, D1, D2 each time shield, -, +; seen only as quoted by a search, not confirmed), so that kit would not work with the board as drawn. Measure the bought plug, then correct J6 and the tracks; or use an ordinary short HDMI cable and an HDMI socket in place of J6 | J6, page 4 |
+| Room for the HDMI cable: one plug lies above the board, from the Tang Nano to the right; the micro plug lies in front of the board, in the gap to the keyboard (about 20 mm wide in the pictures); between them the cable makes a loop. A thin, flexible cable with small plugs is best. To be tried | M1, J6 |
 | Pico: does its program use GP2 and GP3 for USB, or its own socket? The board can do both: with its own socket, a cable from micro-USB to a 4-pin plug goes to J3 | M2, page 3 |
 | Height: the modules with the HDMI plug need about 22 mm above the board (estimate); pictures suggest 27 mm or more, and the owner of the machine reports that the modules fit (no figure noted) | M1, M2 |
 | Rows of the Tang Nano (20.32 mm apart) measured in a picture, to be checked on a real one | M1 |

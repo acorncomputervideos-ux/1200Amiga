@@ -35,6 +35,6 @@
 (polyline (pts (xy 165 72) (xy 190 72)) (stroke (width 0.6) (type solid)) (uuid 556fc9db-cd9f-55f1-a3b4-f45204f68e28))
 (polyline (pts (xy 137 88.5) (xy 137 105)) (stroke (width 0.6) (type solid)) (uuid a5a52291-9a9e-5e39-a42d-d7c97434f328))
 (polyline (pts (xy 165 122) (xy 190 122)) (stroke (width 0.6) (type solid)) (uuid d9c1c84d-16bc-58d5-9d1d-1b79a88c6780))
-(text "Still to be measured or found out before a board is made:\n- lights: which jumpers they need (page 3)\n- HDMI ribbon: order of the wires in its plug (page 4)\n- the Pico program: USB on GP2 and GP3 (page 3)\n- height and place of button and sockets\n- everything checked by an expert" (at 30 150 0) (effects (font (size 2.4 2.4)) (justify left top)) (uuid 8cd77ae3-72cf-5c61-8de8-2c50cad6ce2b))
+(text "Still to be measured or found out before a board is made:\n- lights: which jumpers they need (page 3)\n- room for the HDMI cable in front of the board (page 4)\n- the Pico program: USB on GP2 and GP3 (page 3)\n- height and place of button and sockets\n- everything checked by an expert" (at 30 150 0) (effects (font (size 2.4 2.4)) (justify left top)) (uuid 8cd77ae3-72cf-5c61-8de8-2c50cad6ce2b))
 (sheet_instances (path "/" (page "1")))
 )
