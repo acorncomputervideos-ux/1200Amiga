@@ -8,7 +8,7 @@ untouched in a drawer.
 Status: an idea on paper, with a USB driver for it. No board has been built, and nothing has
 run on a CM4 yet.
 
-![Layout, estimated](images/cm4-board-layout.svg)
+![Board outline, measured in photos](images/cm4-board-layout.svg)
 
 ## What is known, and from where
 
@@ -18,7 +18,7 @@ run on a CM4 yet.
 | Pi4000 starts on a CM4 | named in its source and `config.txt`, picture seen there by its authors; not tried here | source |
 | **USB on a CM4 is new and untested on one** | the Pi 4 has an extra USB chip (VL805), a CM4 does not; see "The USB driver" | `machine/arm/cm4_usb.c` |
 | The CM4 has one USB 2.0 port of its own | with `otg_mode=1` an xHCI controller drives it | [config.txt](https://www.raspberrypi.com/documentation/computers/config_txt.html), [CM4 datasheet](https://datasheets.raspberrypi.com/cm4/cm4-datasheet.pdf) |
-| The CM4 fits | 55 x 40 mm; the wide part of the board is about 67 x 64 mm, with screws, the ports and the plug for the lights around it. Measure before relying on it | datasheet; photo |
+| The CM4 fits | 55 x 40 mm; the wide part of the board is about 64.5 x 61.5 mm, with screws, the ports and the plug for the lights around it. Measure before relying on it | datasheet; photo |
 
 ## Parts of the board
 
@@ -87,8 +87,8 @@ Each step answers a question before the next one costs money.
 ## To measure
 
 First, without opening anything: print [the template](images/cm4-board-template.pdf) at 100 % and
-hold its strip against the back of the case. The spacing of all seven openings in
-a photo of a real case agrees with the board's ports to about 0.2 mm; the scale itself still has to be checked.
+hold its strip against the back of the case. Or measure
+from the middle of POWER IN to the middle of USB 4: it should be 100.8 mm.
 
 With calipers, in mm. Take the board out; from its back left corner:
 
@@ -105,18 +105,30 @@ With calipers, in mm. Take the board out; from its back left corner:
 
 A flatbed scan of the bare board next to a ruler gives most of the positions at once.
 
-Values measured in a photo of the underside, with the USB sockets' standard size as the
-scale. About 1.5 mm off, so good for planning and a first paper copy, **not for ordering**.
+### Measured so far
+
+In a photo of the underside, corrected with the board's own standard parts as rulers: the 0.800 mm
+grid of the two memory chips and the 7.00 mm between the outer USB pins. Checked on parts not used
+for that: USB-C legs 8.66 mm (standard 8.64), legs of the USB sockets 13.07 (13.14), button pins
+4.51 (4.50), header pins 2.52 (2.54). Expect errors of about 0.3 mm. Good for a paper copy,
+**not for ordering**. The first version of this table was wrong: 145 mm wide instead of 141.
+
 Millimetres; x from the left end, y from the back edge, seen from above with the ports
 towards you:
 
 | | x | y |
 |---|---|---|
-| Whole board | 145 | 64 |
-| Wide left part | 0 - 67 | to 64 |
-| Right part | 67 - 145 | to 44 |
-| Recess at the power button | 0 - 22 | 3 deep |
-| Screws | 2.6 / 6.4 / 63.2 / 71.3 / 125.0 | 5.3 / 61.1 / 60.9 / 17.6 / 17.9 |
-| Power button, USB-C, HDMI | 14 / 32.4 / 54 | back edge |
-| USB sockets | 78.7 / 97.5 / 116.5 / 135.1 | back edge |
-| USB socket inside | 102.8 | front edge of the right part |
+| Whole board | 141.3 | 61.5 |
+| Wide left part | 0 - 64.5 | to 61.5 |
+| Right part | 64.5 - 141.3 | to 42.8 |
+| Recess at the power button | 0 - 20.5 | 3.35 deep |
+| Screws, hole about 2.5 | 2.55 / 6.65 / 60.55 / 68.3 / 121.2 | 5.4 / 58.5 / 58.4 / 17.1 / 17.2 |
+| Plastic pins of the case, hole about 2.1 | 2.6 / 55.4 / 72.35 / 117.2 | 10.65 / 58.4 / 17.1 / 17.2 |
+| Power button, USB-C, HDMI | 13.1 / 30.57 / 51.55 | back edge, ports stand out about 1.4 |
+| USB sockets | 75.5 / 93.95 / 112.7 / 131.35 | back edge |
+| USB socket inside | 99.05 | front edge of the right part |
+| Keyboard plug | right edge | middle at 29.4 |
+| Plug of the lights | middle at 47 (less exact) | front edge |
+
+The outline is drawn from this: [cm4-board.kicad_pcb](../hardware/cm4-board/cm4-board.kicad_pcb),
+[PDF](../hardware/cm4-board/cm4-board-outline.pdf) in real size.
