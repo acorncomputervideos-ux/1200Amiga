@@ -33,7 +33,7 @@ run on a CM4 yet.
 | USB power | a current-limited switch per socket or pair | |
 | Power in | USB-C, 5 V 3 A, a 5.1 kohm resistor from each CC pin to ground | the CM4 wants 4.75 - 5.25 V and takes about 1.4 A under load; the rest is for USB devices |
 | Power button | a push button: once for on, two seconds for off ([manual](https://dl.retrogames.biz/manuals/thea1200/THEA1200%20User%20Manual%201.0.3.pdf)) | needs a push-button power chip (LTC2954 or similar) that switches the 5 V. Better if it tells Pi4000 first, so that a disk being written is finished |
-| HOME button | on the side of the case, in the manual | where its wire goes is not known; it could open the F11 menu |
+| HOME button | nothing on this board | its two wires go to the keyboard's own board (CON3: Home, GND), seen in a photo. Which key it sends is not known yet; it could open the F11 menu |
 | Lights | the 5-wire plug: LED1, LED2, LED3, GND and a supply (label hard to read) | straight from three GPIO pins through 470 ohm |
 | Cooling | heatsink on the module; pads for a fan | |
 | For testing | pads for serial (GPIO14, 15), `nRPIBOOT`, `RUN_PG`, `GLOBAL_EN` | |
@@ -97,11 +97,12 @@ With calipers, in mm. Take the board out; from its back left corner:
 - centre of each port along the back edge, how far it stands out, and its height above
   the board; the openings in the case
 - power button: centre, height
-- HOME button: where its wire goes, and how many wires
 - height of the posts, and free space above and below the board
-- keyboard plug: six contacts, probably 1 mm apart, four signals: which of them are 5V, D-,
-  D+, GND. The four round pads on the underside next to it are probably the same signals
-- light plug: number of pins, spacing, order
+- keyboard ribbon: six contacts, 1.0 mm apart: 5V, 5V, D-, D+, GND, GND, printed on the keyboard's
+  board (CON4). On the original main board 5V is towards the back. To find out: on which side
+  of the ribbon the contacts are, at the main board's end
+- light plug: 5 pins, 1.25 mm apart: LED1, LED2, LED3, GND, supply. To find out: the exact
+  plug and the voltage
 
 A flatbed scan of the bare board next to a ruler gives most of the positions at once.
 

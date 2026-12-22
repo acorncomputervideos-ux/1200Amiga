@@ -203,11 +203,11 @@ P.text('3.3 V for the USB hub only', 200, 125, 3, True)
 P.text('The module makes its own 3.3 V (net +3V3), but gives at most 0.6 A. \nU2 gets warm (0.8 W at most): needs copper around its tab.', 200, 133)
 
 # ---- 2 module -----------------------------------------------------------------------
-M = Sheet('module', 'Compute Module 4 Lite, lights, HOME button, test points')
+M = Sheet('module', 'Compute Module 4 Lite, lights, test points')
 n = {p: '+5V' for p in (77, 79, 81, 83, 85, 87)}; n.update({84: '+3V3', 86: '+3V3', 78: 'GPIO_VREF', 99: 'GLOBAL_EN', 92: 'RUN_PG', 93: 'RPIBOOT_N', 100: 'EXTRST_N', 101: 'GND'})
 n.update({57: 'SD_CLK', 62: 'SD_CMD', 63: 'SD_DAT0', 67: 'SD_DAT1', 69: 'SD_DAT2', 61: 'SD_DAT3', 75: 'SD_PWR_ON'})
 n.update({170: 'HDMI_D2_P', 172: 'HDMI_D2_N', 176: 'HDMI_D1_P', 178: 'HDMI_D1_N', 182: 'HDMI_D0_P', 184: 'HDMI_D0_N', 188: 'HDMI_CK_P', 190: 'HDMI_CK_N', 200: 'HDMI_SCL', 199: 'HDMI_SDA', 151: 'HDMI_CEC', 153: 'HDMI_HPD'})
-n.update({105: 'USB_UP_P', 103: 'USB_UP_N', 55: 'UART_TX', 51: 'UART_RX', 50: 'PWR_OFF', 48: 'PWR_INT_N', 46: 'HOME_N', 47: 'LED1_IO', 45: 'LED2_IO', 41: 'LED3_IO'})
+n.update({105: 'USB_UP_P', 103: 'USB_UP_N', 55: 'UART_TX', 51: 'UART_RX', 50: 'PWR_OFF', 48: 'PWR_INT_N', 46: None, 47: 'LED1_IO', 45: 'LED2_IO', 41: 'LED3_IO'})
 n.update({p: 'GND' for p in CM4_GND})
 M.part('M1', 'own:CM4_Lite', 'Compute Module 4 Lite', 85, 75, n, note='2x Hirose DF40C-100DS-0.4V(51)')
 M.part('M1', 'own:CM4_Lite', 'Compute Module 4 Lite', 85, 202, {p[0]: None for p in lib('own:CM4_Lite')[1][2]}, note='2x Hirose DF40C-100DS-0.4V(51)', unit=2)
@@ -217,19 +217,17 @@ M.part('J2', 'Connector_Generic:Conn_01x03', 'Serial: GND TX RX (3.3 V)', 280, 7
 M.part('J3', 'Connector_Generic:Conn_01x02', 'RPIBOOT: join to load over USB', 330, 72, {1: 'RPIBOOT_N', 2: 'GND'}, 'Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical')
 M.part('J4', 'Connector_Generic:Conn_01x02', 'Fan 5 V', 380, 72, {1: '+5V', 2: 'GND'}, 'Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical')
 for i, (net, v) in enumerate((('GLOBAL_EN', 'GLOBAL_EN'), ('RUN_PG', 'RUN_PG'))): M.part(f'TP{4 + i}', 'Connector:TestPoint', v, 300 + 24 * i, 100, {1: net}, 'TestPoint:TestPoint_Pad_D1.5mm')
-M.part('J5', 'Connector_Generic:Conn_01x05', 'Lights: plug and order to be measured', 215, 172, {1: 'LED_COM', 2: 'GND', 3: 'LED3', 4: 'LED2', 5: 'LED1'})
+M.part('J5', 'Connector_Generic:Conn_01x05', 'Lights, 1.25 mm', 215, 172, {1: 'LED1', 2: 'LED2', 3: 'LED3', 4: 'GND', 5: 'LED_COM'})
 for i in (1, 2, 3): M.r(f'R{8 + i}', '470R', 250 + 12 * i, 172, f'LED{i}_IO', f'LED{i}')
 M.r('R12', '0R', 300, 172, '+3V3', 'LED_COM', dnp=True)
-M.part('J6', 'Connector_Generic:Conn_01x02', 'HOME button: wires to be found', 215, 232, {1: 'HOME_SW', 2: 'GND'})
-M.r('R13', '1k', 262, 232, 'HOME_N', 'HOME_SW'); M.r('R14', '10k', 274, 232, '+3V3', 'HOME_N')
 M.text('The computer', 20, 20, 3, True)
 M.text('HDMI 0, the one USB 2 port (USB_OTG_ID to ground: host), the SD pins of the Lite version.\nPower 5 V on all six pins; the module makes +3V3.', 20, 28)
 M.text('Its pins that are not used', 30, 121, 2)
 M.text('For testing', 170, 40, 3, True)
 M.text('The three lights of the case', 200, 135, 3, True)
-M.text('ASSUMED from the labels on the original board (LED1, LED2, LED3, GND and one hard to read).\nR12 stays empty unless the fifth wire turns out to be a supply.\nThe pins give or take a few mA, so the software can suit either kind of wiring.', 200, 142)
+M.text('Order as printed on the original board: LED1, LED2, LED3, GND and a supply (label hard to read, probably 3.3 V).\nR12 stays empty until that supply is measured.\nThe pins give or take a few mA, so the software can suit either kind of wiring.', 200, 142)
 M.text('HOME button', 200, 200, 3, True)
-M.text('On the side of the case. Where its wire goes is NOT KNOWN yet:\nmaybe into the keyboard, then J6 is not needed.', 200, 207)
+M.text('Nothing needed here: its plug (CON3) is on the board of the keyboard.\nWhich key it sends over USB is still to be found out.', 200, 207)
 
 # ---- 3 HDMI and card ------------------------------------------------------------------
 H = Sheet('hdmi-sd', 'HDMI and microSD card')
@@ -282,15 +280,15 @@ for i in range(1, 7):
     K.c(f'C{30 + 3 * (i - 1)}', '1u', 112, y, '+5V'); K.c(f'C{31 + 3 * (i - 1)}', '100u 10V', 126, y, v, fp=SM['C12']); K.c(f'C{32 + 3 * (i - 1)}', '100n', 146, y, v)
     K.part(f'U{12 + i}', 'Power_Protection:USBLC6-2SC6', 'USBLC6-2SC6', 195, y, {1: f'USB{i}_N', 6: f'USB{i}_N', 3: f'USB{i}_P', 4: f'USB{i}_P', 2: 'GND', 5: v}, 'Package_TO_SOT_SMD:SOT-23-6')
     if i < 6: K.part(f'J{8 + i}', 'Connector:USB_A', names[i], 262, y, {1: v, 2: f'USB{i}_N', 3: f'USB{i}_P', 4: 'GND', 5: 'GND'}, 'Connector_USB:USB_A_Molex_67643_Horizontal', note='exact type once the height is measured')
-    else: K.part('J14', 'Connector_Generic:Conn_01x06', 'Keyboard ribbon - ORDER ASSUMED, MEASURE', 262, y, {1: v, 2: v, 3: 'USB6_N', 4: 'USB6_P', 5: 'GND', 6: 'GND'})
+    else: K.part('J14', 'Connector_Generic:Conn_01x06', 'Keyboard ribbon, 6 x 1.0 mm', 262, y, {1: v, 2: v, 3: 'USB6_N', 4: 'USB6_P', 5: 'GND', 6: 'GND'})
 K.text('Each socket has its own switch: 0.5 A at most,\na short circuit in one device does not stop the computer.', 300, 28, 1.8)
 K.text('The supply gives 3 A for everything: the module takes\nabout 1.4 A, so the sockets cannot all have 0.5 A at once.', 300, 40, 1.8)
-K.text('DANGER: the ribbon has six contacts, the original board\nshows four signals: 5V, D-, D+, GND, in this order.\nThat contacts 1 and 2 are 5 V and 5 and 6 ground is a\nGUESS. The wrong way round it can destroy the keyboard.\nMeasure on the original board before ordering.', 300, 235, 2, True)
+K.text('Order as printed on the board of the keyboard (CON4):\n5V, 5V, D-, D+, GND, GND. Contact 1 (5V) towards the\nback of the case, as on the original main board.\nTHE WRONG WAY ROUND IT CAN DESTROY THE KEYBOARD:\ncheck contacts and side of the ribbon before ordering.', 300, 235, 2, True)
 
 # ---- the first page -------------------------------------------------------------------------
 SHEETS = [P, M, H, U, K]
 for i, s in enumerate(SHEETS): s.write(i + 2)
-box = {'power': (30, 60, 'USB-C 5 V, on/off button'), 'module': (110, 60, 'the computer, lights, HOME'), 'hdmi-sd': (190, 60, 'picture and sound, card'), 'usb-hub': (110, 110, '1 port -> 6'), 'usb-ports': (190, 110, '4 at the back, 1 inside, keyboard')}
+box = {'power': (30, 60, 'USB-C 5 V, on/off button'), 'module': (110, 60, 'the computer, lights'), 'hdmi-sd': (190, 60, 'picture and sound, card'), 'usb-hub': (110, 110, '1 port -> 6'), 'usb-ports': (190, 110, '4 at the back, 1 inside, keyboard')}
 o = []
 for i, s in enumerate(SHEETS):
     x, y, t = box[s.name]
@@ -303,7 +301,7 @@ def text(t, x, y, size, bold=''): o.append('(text "%s" (at %g %g 0) (effects (fo
 text('A Compute Module 4 in the THEA1200 case', 30, 25, 5, ' bold')
 text('Circuit, draft 1. Nets with the same name are connected, on all pages.', 30, 38, 2)
 for a, b in (((85, 72), (110, 72)), ((165, 72), (190, 72)), ((137, 88.5), (137, 105)), ((165, 122), (190, 122))): o.append(f'(polyline (pts (xy {a[0]} {a[1]}) (xy {b[0]} {b[1]})) (stroke (width 0.6) (type solid)) (uuid {uid("pl", a)}))')
-text('Still to be measured or found out before a board is made:\n- keyboard ribbon: which contact is what (page 6)\n- plug of the lights, and the HOME button (page 3)\n- height and place of button, sockets and card holder\n- everything checked by somebody who has built a CM4 board', 30, 150, 2.4)
+text('Still to be measured or found out before a board is made:\n- keyboard ribbon: contacts on its top or underside (page 6)\n- lights: voltage of the fifth wire (page 3)\n- height and place of button, sockets and card holder\n- everything checked by somebody who has built a CM4 board', 30, 150, 2.4)
 open(f'{HERE}/{NAME}.kicad_sch', 'w').write(f'(kicad_sch (version 20230121) (generator eeschema)\n(uuid {ROOT})\n(paper "A4")\n' + title('Overview') + '(lib_symbols)\n' + '\n'.join(o) + '\n(sheet_instances (path "/" (page "1")))\n)\n')
 ours = '\n'.join(own(n) for n in ('CM4_Lite', 'LTC2954-2', 'USB2517'))
 open(f'{HERE}/own.kicad_sym', 'w').write(f'(kicad_symbol_lib (version 20220914) (generator kicad_symbol_editor)\n{ours}\n)\n')

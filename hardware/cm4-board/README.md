@@ -21,7 +21,7 @@ all pages.
 ## Checked
 
 - KiCad 9's electrical rules check: no errors, no warnings
-- all 641 pins of the 112 parts are on the net they were meant for
+- all 635 pins of the 109 parts are on the net they were meant for
 - module pins against its datasheet; power, ground, HDMI and card also against
   the netlist of Raspberry Pi's own CM4 IO board: the same, except pin 101
   (USB_OTG_ID), which is grounded here on purpose to make the port a USB host
@@ -36,9 +36,9 @@ That says the drawing is consistent. It does not say that the board works.
 
 | What | Where |
 |---|---|
-| Keyboard ribbon: which of the six contacts is what. **Assumed; wrong can destroy the keyboard** | J14, page 6 |
-| Lights: plug, order, and what the fifth wire is | J5, page 3 |
-| HOME button: where its wire goes | J6, page 3 |
+| Keyboard ribbon: the order is known from the labels on the keyboard's board (5V, 5V, D-, D+, GND, GND). Open: which side of the ribbon has the contacts, so which type of plug. **The wrong way round it can destroy the keyboard** | J14, page 6 |
+| Lights: order known (LED1, LED2, LED3, GND, supply; 1.25 mm). Open: exact plug, and the voltage of the supply | J5, page 3 |
+| HOME button: goes to the keyboard's board, nothing needed here. Open: which key it sends | software |
 | Size of the board: 0.3 mm error expected, to be measured on the real thing | outline |
 | Height of the button and sockets, length of the button's plunger, card holder | SW1, J9 to J13, J8 |
 | USB-C socket: its legs come within 0.3 mm of the board's edge; ask the maker, or take a longer type | J1 |
@@ -54,6 +54,5 @@ That says the drawing is consistent. It does not say that the board works.
 |---|---|
 | 14, 15 | serial, for testing |
 | 17 | high: switch the board off |
-| 22 | HOME button, low when pressed |
 | 23, 24, 25 | lights 1, 2, 3 |
 | 27 | low while the ON/OFF button is pressed |
