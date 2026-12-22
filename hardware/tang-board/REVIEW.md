@@ -9,8 +9,10 @@ HDMI crossing / other lines. Smallest track 0.12 mm, distance 0.15 mm, hole 0.2 
 at the micro HDMI socket J6 0.1 mm, 0.1 mm and a 0.4 mm via.
 
 1. **Power in** (page 2). USB-C with 5.1 k on each CC pin, LTC2954-2, P-channel DMP3013SFV with soft start
-   (C2, C3, R4). KILL is pulled up by R5 to VBUS_IN (the chip ignores it for the first 512 ms). Is the inrush into the 200 uF at C5 and C6 acceptable?
-2. **LM66100** U5, U19 (page 3): CE joined to VOUT to block reverse current. Pins and 1.5 A limit.
+   (C2, C3, R4). KILL is pulled up by R5 to VBUS_IN (the chip ignores it for the first 512 ms). Pins, limits and times agree with the datasheet (2954fa) and that of Q1. Is the inrush into the 200 uF at C5 and C6 acceptable?
+2. **LM66100** U5, U19 (page 3): CE joined to VOUT to block reverse current, as in the datasheet; pins agree. It only closes at a reverse
+   current of 0.5 A (typical) to 1 A. If a module is joined to a computer while the board runs, the board may stay on after the button
+   says off. With the board off it blocks, but a module that is on then meets signal pins of one that is off. Is the warning on page 3 enough?
 3. **Tang Nano 20K**: Sipeed's circuit (board 3921, rev. 1.22) shows its 5 V pin directly on its +5V line, which feeds its regulators,
    and its own USB-C behind a 2 A fuse on the same line; so U5 feeds it there. The pins used agree. Rows 20.32 mm apart?
 4. **HDMI** (page 4): micro socket J6 to big socket J7, about 55 mm; pairs change layer twice, at J6 in the strip beside its pins; 0.12 mm wide, 0.18 mm apart, aiming at 100 ohm with 0.1 mm

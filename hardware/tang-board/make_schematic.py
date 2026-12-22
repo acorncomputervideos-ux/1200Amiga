@@ -198,7 +198,7 @@ P.text('U1 remembers "on" and "off". One press: PWR_EN_N goes low and Q1 lets 5 
 P.text('The switch for the whole board', 20, 125, 3, True)
 P.text('C2, C3 and R4 make Q1 open slowly (about 3 V per ms), \nso that the empty capacitors do not pull the 5 V down.', 20, 133)
 P.text('3.3 V for the USB hub and the lights', 200, 125, 3, True)
-P.text('Both modules make their own 3.3 V.\nU2 gets warm (0.8 W at most): needs copper around its tab.', 200, 133)
+P.text('Both modules make their own 3.3 V.\nU2 gets warm (about 0.5 W, more with the lights): needs copper around its tab.', 200, 133)
 
 # ---- 2 modules ----------------------------------------------------------------------
 M = Sheet('modules', 'Tang Nano 20K, Raspberry Pi Pico, lights')
@@ -226,7 +226,7 @@ M.text('M1 runs NanoMig. The card with the disks goes into its own slot,\nthe pi
 M.text('Keyboard, mouse and joysticks', 150, 20, 3, True)
 M.text('M2 runs FPGA Companion and talks to M1 over five wires\n(M1 42, 41, 56, 54, 51 to GP16, 19, 17, 18, 22).\nUSB host on GP2 (D+) and GP3 (D-), to the hub. If its program uses the\nUSB socket of the Pico instead, a cable from there to J3 does the same; use one way, not both.', 150, 28)
 M.text('5 V for the modules', 20, 160, 3, True)
-M.text('U5, U19: 5 V goes in but never back. So a module may be joined to a computer\nwith its own USB socket (to load its program) while it sits here.', 20, 168)
+M.text('U5, U19 stop 5 V from flowing back, but only above about 0.5 to 1 A. So: load the programs into\nthe modules before they are plugged in here, or at least with this board switched off.', 20, 168)
 M.text('The three lights of the case', 200, 150, 3, True)
 M.text('Order as printed on the original board, from the left: LED1, LED2, LED3, GND and a supply (label hard to read). Pin 1 of this plug is on the right.\nJ15 chooses its supply: 3.3 V first, 5 V if that is too little; F1 protects it. No jumper: no supply.\nJ16: without a jumper a low level lights a lamp; with one, a high level.\nLED1: on whenever the computer is on. LED2, LED3: as the lights on the Tang Nano at its pins 15 and 16.', 200, 157)
 

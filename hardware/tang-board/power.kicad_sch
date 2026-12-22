@@ -1155,5 +1155,5 @@
 (text "The switch for the whole board" (at 20 125 0) (effects (font (size 3 3) bold) (justify left top)) (uuid 32dc5d1b-c854-5a82-9d3a-d7224db49856))
 (text "C2, C3 and R4 make Q1 open slowly (about 3 V per ms), \nso that the empty capacitors do not pull the 5 V down." (at 20 133 0) (effects (font (size 1.8 1.8)) (justify left top)) (uuid 88a84a04-002d-5761-99fb-0d2dcc5633af))
 (text "3.3 V for the USB hub and the lights" (at 200 125 0) (effects (font (size 3 3) bold) (justify left top)) (uuid c219d000-2e52-51b9-910e-acee69e316aa))
-(text "Both modules make their own 3.3 V.\nU2 gets warm (0.8 W at most): needs copper around its tab." (at 200 133 0) (effects (font (size 1.8 1.8)) (justify left top)) (uuid b77c93f4-8ea4-58ed-b657-37ab7ffd41f6))
+(text "Both modules make their own 3.3 V.\nU2 gets warm (about 0.5 W, more with the lights): needs copper around its tab." (at 200 133 0) (effects (font (size 1.8 1.8)) (justify left top)) (uuid b77c93f4-8ea4-58ed-b657-37ab7ffd41f6))
 )
