@@ -8,7 +8,7 @@ untouched in a drawer.
 Status: an idea on paper, with a USB driver for it. No board has been built, and nothing has
 run on a CM4 yet.
 
-![The board with all parts placed, no tracks yet](images/cm4-board-placement.png)
+![The board with parts and tracks](images/cm4-board-placement.png)
 
 ## What is known, and from where
 
@@ -108,6 +108,10 @@ A flatbed scan of the bare board next to a ruler gives most of the positions at 
 
 ### Measured so far
 
+A photo of the open case shows the cable of the lights leaving the plug to the front, 47.5 mm from
+the left end, and a thin wire, probably of the HOME button, that passes below the main board: no
+parts on the underside.
+
 In a photo of the underside, corrected with the board's own standard parts as rulers: the 0.800 mm
 grid of the two memory chips and the 7.00 mm between the outer USB pins. Checked on parts not used
 for that: USB-C legs 8.66 mm (standard 8.64), legs of the USB sockets 13.07 (13.14), button pins
@@ -131,6 +135,6 @@ towards you:
 | Keyboard plug | right edge | middle at 29.4 |
 | Plug of the lights | middle at 47 (less exact) | front edge |
 
-The board is drawn from this, with a place for every part and no tracks yet:
+The board is drawn from this, with all parts and tracks (a draft, never built):
 [cm4-board.kicad_pcb](../hardware/cm4-board/cm4-board.kicad_pcb),
 [PDF](../hardware/cm4-board/cm4-board-placement.pdf) in real size.

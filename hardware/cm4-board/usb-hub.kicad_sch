@@ -999,7 +999,7 @@
 (property "Datasheet" "" (at 325.12 208.28 0) (effects (font (size 1.27 1.27)) hide))
 (instances (project "cm4-board" (path "/97e2ccc2-ebe3-5c78-a087-4818653a7412/84dfec2a-9c4f-5b29-9dc9-38f130e60523" (reference "#PWRusb-hub29") (unit 1)))))
 (text "One USB port of the module becomes six" (at 20 20 0) (effects (font (size 3 3) bold) (justify left top)) (uuid 5b485c1c-106a-514f-ac10-eedb14926900))
-(text "Ports 1 to 4: sockets at the back. USB 5: inside, on port 6 of the chip. USB 6: keyboard, on port 5. Port 7 is switched off by R16.\nBoard: every D+/D- pair 90 ohm, equal within 0.15 mm." (at 20 28 0) (effects (font (size 1.8 1.8)) (justify left top)) (uuid 06501188-67dd-53dc-ac3b-2865d3a6736f))
+(text "Ports 1 to 4: sockets at the back. USB 5: inside, on port 6 of the chip. USB 6: keyboard, on port 5. Port 7 is switched off by R16.\nBoard: every D+/D- pair 90 ohm, equal within 4 mm." (at 20 28 0) (effects (font (size 1.8 1.8)) (justify left top)) (uuid 06501188-67dd-53dc-ac3b-2865d3a6736f))
 (text "Settings, read by the chip at the start: all low" (at 215 35 0) (effects (font (size 3 3) bold) (justify left top)) (uuid a3a6893a-8a97-50a0-a0b6-6938ed797f66))
 (text "Low means: built-in settings, nothing fixed, each port with its own power switch, normal signal strength, D+ and D- not swapped." (at 215 43 0) (effects (font (size 1.8 1.8)) (justify left top)) (uuid d72e1176-facb-502e-ab8a-18491d90c5e3))
 (text "Supply. One 100n at each supply pin, 1u right at pins 25 and 62" (at 215 115 0) (effects (font (size 3 3) bold) (justify left top)) (uuid 7c9b2793-09ca-5a21-ac59-5cd8b1fb1a33))

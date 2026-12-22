@@ -5,6 +5,7 @@
 
 Writes cm4-board.kicad_pcb and the paper template in docs/images. All sizes are
 in the table below; to correct one, change it and run this again (needs kicad-cli).
+The tracks come from tracks.txt, made by make_tracks.py.
 Once parts are moved or tracks drawn in KiCad, do not run it again: it overwrites the board.
 
 SPDX-License-Identifier: MIT
@@ -167,12 +168,12 @@ def board():
     b = DEPTH_L
     for i, x in enumerate([BUTTON, USBC, HDMI] + USB): dim((0, b), (x, b), 6 + 3.5 * i)
     dim((0, b), (WIDTH, b), 30.5); dim((0, 0), (LEFT, 0), -5); dim((0, 0), (0, b), -5, True); dim((WIDTH, Y(DEPTH_R)), (WIDTH, b), 6, True)
-    text('DRAFT: parts placed, no tracks yet. Not for ordering.\nSizes measured in photos.\nBack of the case is at the bottom.', LEFT + 5, 5, 'Cmts.User', 2, ' (justify left)')
+    text('DRAFT: not tried, not reviewed. Not for ordering.\nSizes measured in photos.\nBack of the case is at the bottom.', LEFT + 5, 5, 'Cmts.User', 2, ' (justify left)')
     if os.path.exists(f'{HERE}/tracks.txt'): out.append(re.sub(r'\(net @([^@]*)@\)', lambda m: f'(net {NETS[m[1]]})', re.sub(r'\(net @([^@]*)@\) \(net_name @@\)', lambda m: f'(net {NETS[m[1]]}) (net_name "{m[1]}")', open(f'{HERE}/tracks.txt').read())))
     names = [(0, 'F.Cu', 'signal'), (1, 'In1.Cu', 'power'), (2, 'In2.Cu', 'power'), (31, 'B.Cu', 'signal'), (32, 'B.Adhes', 'user'), (33, 'F.Adhes', 'user'), (34, 'B.Paste', 'user'), (35, 'F.Paste', 'user'), (36, 'B.SilkS', 'user'), (37, 'F.SilkS', 'user'), (38, 'B.Mask', 'user'), (39, 'F.Mask', 'user'),
              (40, 'Dwgs.User', 'user'), (41, 'Cmts.User', 'user'), (44, 'Edge.Cuts', 'user'), (45, 'Margin', 'user'), (46, 'B.CrtYd', 'user'), (47, 'F.CrtYd', 'user'), (48, 'B.Fab', 'user'), (49, 'F.Fab', 'user')]
     layers = '\n'.join(f'({n} "{l}" {t})' for n, l, t in names)
-    open(f'{HERE}/cm4-board.kicad_pcb', 'w').write('(kicad_pcb (version 20221018) (generator pcbnew)\n(general (thickness 1.6))\n(paper "A4")\n(title_block (title "Board: outline and places of the parts") (date "2026-12-22") (rev "draft 1") (company "Compute Module 4 board for the THEA1200 case"))\n'
+    open(f'{HERE}/cm4-board.kicad_pcb', 'w').write('(kicad_pcb (version 20221018) (generator pcbnew)\n(general (thickness 1.6))\n(paper "A4")\n(title_block (title "Board") (date "2026-12-22") (rev "draft 1") (company "Compute Module 4 board for the THEA1200 case"))\n'
         f'(layers\n{layers}\n)\n(setup (pad_to_mask_clearance 0) (aux_axis_origin {OX} {OY}) (grid_origin {OX} {OY}))\n(net 0 "")\n' + ''.join(f'(net {i} "{n}")\n' for n, i in NETS.items()) + '\n'.join(out) + '\n)\n')
 
 def template():

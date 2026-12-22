@@ -1,7 +1,7 @@
 (kicad_pcb (version 20221018) (generator pcbnew)
 (general (thickness 1.6))
 (paper "A4")
-(title_block (title "Board: outline and places of the parts") (date "2026-12-22") (rev "draft 1") (company "Compute Module 4 board for the THEA1200 case"))
+(title_block (title "Board") (date "2026-12-22") (rev "draft 1") (company "Compute Module 4 board for the THEA1200 case"))
 (layers
 (0 "F.Cu" signal)
 (1 "In1.Cu" power)
@@ -5350,7 +5350,7 @@
 (dimension (type orthogonal) (layer "Cmts.User") (tstamp ee507b22-9aea-53cc-a664-4739e38a4f8c) (pts (xy 60.0000 60.0000) (xy 124.5000 60.0000)) (height -5) (orientation 0)(gr_text "64.50" (at 92.2500 53.4000) (layer "Cmts.User") (tstamp 4173db21-2f29-5888-9f18-b9be20635850) (effects (font (size 1.5 1.5) (thickness 0.2))))(format (prefix "") (suffix "") (units 3) (units_format 0) (precision 2)) (style (thickness 0.12) (arrow_length 1) (text_position_mode 0) (extension_height 0.5) (extension_offset 0.5) keep_text_aligned))
 (dimension (type orthogonal) (layer "Cmts.User") (tstamp b7acd4b3-f53d-5205-91fd-7209f768d126) (pts (xy 60.0000 60.0000) (xy 60.0000 121.5000)) (height -5) (orientation 1)(gr_text "61.50" (at 53.4000 90.7500 90) (layer "Cmts.User") (tstamp 5487f762-47ad-5d10-8691-2a25cde862ca) (effects (font (size 1.5 1.5) (thickness 0.2))))(format (prefix "") (suffix "") (units 3) (units_format 0) (precision 2)) (style (thickness 0.12) (arrow_length 1) (text_position_mode 0) (extension_height 0.5) (extension_offset 0.5) keep_text_aligned))
 (dimension (type orthogonal) (layer "Cmts.User") (tstamp 01044428-a71c-586c-8783-39017f4ed99b) (pts (xy 201.3000 78.7000) (xy 201.3000 121.5000)) (height 6) (orientation 1)(gr_text "42.80" (at 205.7000 100.1000 90) (layer "Cmts.User") (tstamp af14a948-bac5-5e94-be39-3d3b307180da) (effects (font (size 1.5 1.5) (thickness 0.2))))(format (prefix "") (suffix "") (units 3) (units_format 0) (precision 2)) (style (thickness 0.12) (arrow_length 1) (text_position_mode 0) (extension_height 0.5) (extension_offset 0.5) keep_text_aligned))
-(gr_text "DRAFT: parts placed, no tracks yet. Not for ordering.\nSizes measured in photos.\nBack of the case is at the bottom." (at 129.5000 65.0000) (layer "Cmts.User") (tstamp c590da0b-7354-56e6-95fc-e9065c1e96f5) (effects (font (size 2 2) (thickness 0.260)) (justify left)))
+(gr_text "DRAFT: not tried, not reviewed. Not for ordering.\nSizes measured in photos.\nBack of the case is at the bottom." (at 129.5000 65.0000) (layer "Cmts.User") (tstamp 59f26625-ff4d-5cbd-b3df-abcf4cd24e97) (effects (font (size 2 2) (thickness 0.260)) (justify left)))
 (segment locked (start 85.8000 106.3000) (end 85.8000 106.7500) (width 0.12) (layer "F.Cu") (net 19) (tstamp fb2a520d-261c-5977-b138-0b71b020310f))
 (segment locked (start 85.8000 106.7500) (end 85.8500 106.9000) (width 0.12) (layer "F.Cu") (net 19) (tstamp 40a9788d-ff16-53a5-af9c-ea53636fe94e))
 (segment locked (start 85.8500 106.9000) (end 85.8500 107.0621) (width 0.12) (layer "F.Cu") (net 19) (tstamp 9db96102-cdf1-5786-82da-5ee33e3f0f07))
