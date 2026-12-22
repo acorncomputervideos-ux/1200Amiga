@@ -174,9 +174,65 @@ button to *enter* FEL — it just makes the load push-button once you're there.
 
 **D — is there a button-free bootloader route? No.** `efex` is just FEL (needs
 the button); `fastboot` needs U-Boot's prompt, which needs serial or the button
-to reach. So the only button-free paths onto the machine are **Potion1** (into
-Linux) and, if the kernel has it, **kexec** (into bare-metal). D confirms the map
-rather than opening a new door.
+to reach. The console's boot log confirms `bootcmd=run setargs_nand boot_normal`
+— it boots the stock kernel from NAND and never checks USB. So the only
+button-free paths onto the machine are **Potion1** (into Linux) and, if the
+kernel has it, **kexec** (into bare-metal). D confirms the map rather than opening
+a new door.
+
+### Deeper dig — is there ANY button-free bare-metal route?
+
+Chased two more ideas to the ground:
+
+- **A custom kernel module that jumps to bare-metal** (a hand-rolled kexec).
+  Module loading *is* open on the device (`rcS` plainly `insmod`s the Mali
+  driver, no signature wall), which was the encouraging part. But the jump
+  itself needs arm64's `cpu_soft_restart` (identity-mapped, MMU-off reset
+  primitive) — the *same* ~2016-era machinery kexec needs, which a 2013-era
+  3.10 kernel most likely lacks. So this doesn't dodge the core problem; it just
+  adds the burden of an exact-match kernel build. **If the recon shows no kexec,
+  assume no soft-restart either.** The recon's `kexec` line remains the single
+  decider for button-free bare-metal.
+- **Editing U-Boot's `bootcmd` to boot from USB** — would need writing the boot
+  environment in NAND (brick-risk, and we avoid NAND writes). Not pursued.
+
+**Conclusion:** button-free bare-metal lives or dies on that one `kexec` check,
+and the honest expectation is "not present." Everything else bare-metal needs the
+case open (FEL, via `tools/thea1200_fel_boot.sh`).
+
+### The Option-B ceiling is higher than "a better Amiberry" — see Pandory
+
+The sister console, **THE A500 mini, is the same Allwinner H6**, and
+**[Team Pandory](https://github.com/TeamPandory/pandory500)** has already built,
+on that chip, exactly the kind of thing Option B is reaching for:
+
+- A full **native RetroArch with OpenGL** (so the Mali GPU is driven), from a
+  **FAT32 USB stick**, device unmodified — including an **Amiga core (PUAE)**
+  with ADF/IPF, plus ScummVM, DOSBox, PPSSPP, Quake/Doom, C64, SNES, PS1 and
+  more. Native input via Linux UDEV (bypassing SDL2).
+- Same entry trick as Potion1 (abusing Amiberry's native-code hook; their
+  bootstrap `host-rum` is the A500 equivalent of Potion1's payload).
+- Their toolchain and most code are **open (GPL)** at code.teampandory.com — a
+  real head start for building native H6 binaries.
+
+**What this means for THE A1200, honestly:** every hard piece (GL on Mali,
+native RetroArch, UDEV input, USB loading) is *proven on this exact silicon*. But
+Pandory's binaries are built for the A500 mini's firmware; the A1200 has
+different firmware (`manhattan`), a different Amiberry build, and `host-rum` is
+closed/A500-specific. So the A1200 route is: **Potion1 as the (open) doorway →
+rebuild a Pandory-style native runtime → run RetroArch/PUAE & friends.** That's a
+real project, not a copy-paste — but it upgrades Option B's realistic ceiling
+from "a nicer Amiberry" to "a full GL-accelerated multi-system box, Amiga
+included, from a stick."
+
+### Option A is well-documented too
+
+The dump's `usb-provisioning.md` shows the stock launcher looks on USB for your
+own **system/work VHD/HDF and system UAE** — i.e. a full custom Workbench 3.1 +
+games, no mod. The factory Workbench files are even extractable from the device's
+`/usr/share/manhattan/resources.bod` (a SquashFS), so you can start from the
+stock environment and customise it. (Offsets are per-firmware; the dump's are for
+1.0.3, so on 1.0.0 they'd be found, not hard-coded.)
 
 ## Risk summary
 
