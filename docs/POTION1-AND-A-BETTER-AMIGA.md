@@ -54,6 +54,13 @@ drops: RTG/Picasso96, more RAM, CD32, WHDLoad niceties, maybe networking.
   blob that's already on the device, and feeding it the right config. Fiddly,
   but ordinary Linux porting work — no black magic.
 
+**Honest correction (see research findings below):** "fuller Amiberry" is *not*
+simply "better" on this chip. On ARM, the ARM **JIT lives in Amiberry-*Lite***,
+not in full Amiberry — so a full build would gain features (RTG, newer core) but
+*lose* the JIT and likely run slower. The real Option-B win is a *newer or less
+trimmed Amiberry-Lite*, or a native app using the proven Team Pandory runtime —
+not a jump to full Amiberry. The big speed leap is still Option C.
+
 This is the **sensible target**: a clearly better Amiga, in the real case, with
 no board to build and nothing permanent done to the console.
 
@@ -129,6 +136,47 @@ alone and runs from a USB stick.
 That's it: a root shell, firmware untouched, reversible by pulling the stick.
 
 ---
+
+## Research findings (2026-12-22)
+
+Work done from the dev container, no console needed, across the four threads:
+
+**A — Option B reality check + a ready-made precedent.**
+- On ARM the JIT is in Amiberry-**Lite**, so swapping to full Amiberry would
+  *cost* speed. Option B therefore means a newer/less-trimmed *Lite*, not full
+  Amiberry.
+- **Team Pandory already did the hard part on the sister console.** Their
+  Pandory500 mod runs native, hardware-accelerated apps (DarkPlaces Quake at
+  720p/60) on THE A500 mini via the *same* "hidden Amiberry native-code" trick
+  Potion1 uses — from USB, device unmodified. Crucially, **the A500 mini is also
+  an Allwinner H6**, so their open-sourced GCC-12 toolchain and their Mali/UDEV
+  native runtime are a direct template (and possibly reusable binaries) for a
+  native app on THE A1200. Code: code.teampandory.com.
+- Confirmed in-container: a native `armhf` payload builds cleanly and caps at
+  **GLIBC_2.34**, which the device (userland up to 2.38) will load. So building
+  our own native H6 code here is proven to work.
+
+**B — one-tap launcher.** Potion1 drops you at a shell; a small launcher turns
+that into "boot straight into the better Amiga". The practical form is a
+`launch.sh` the shell runs (remount the stick exec / copy the binary to `/tmp`,
+set env, exec the target); the fully hands-free form is a payload variant that
+execs the launcher instead of `/bin/sh`. Deferred until Option B actually has a
+binary to launch — no point auto-starting nothing.
+
+**C — the bare-metal FEL loader now exists.** `tools/thea1200_fel_boot.sh`
+(untested on hardware) loads the raw `Emu68-h6.img` to `0x40080000` — the KERNEL
+address `tools/h6_bootimg.py` and `machine/arm/h6.h` use — after an H6 U-Boot
+SPL inits DRAM, then `sunxi-fel reset64` warm-boots into it in AArch64. `sunxi-fel`
+has exactly the needed verbs (`spl`/`write`/`reset64`). The kernel image I built
+from `Emu68.elf` is a valid arm64 Image (branch + `ARM\x64` magic). Caveats:
+needs arm64-FEL-capable sunxi-tools and an H6 SPL, and still needs the internal
+button to *enter* FEL — it just makes the load push-button once you're there.
+
+**D — is there a button-free bootloader route? No.** `efex` is just FEL (needs
+the button); `fastboot` needs U-Boot's prompt, which needs serial or the button
+to reach. So the only button-free paths onto the machine are **Potion1** (into
+Linux) and, if the kernel has it, **kexec** (into bare-metal). D confirms the map
+rather than opening a new door.
 
 ## Risk summary
 
