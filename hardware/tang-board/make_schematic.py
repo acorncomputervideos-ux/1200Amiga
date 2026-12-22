@@ -226,12 +226,12 @@ M.text('Order as printed on the original board, from the left: LED1, LED2, LED3,
 H = Sheet('hdmi', 'HDMI: from the Tang Nano to the back of the case')
 hd = {1: 'HDMI_D2_P', 3: 'HDMI_D2_N', 4: 'HDMI_D1_P', 6: 'HDMI_D1_N', 7: 'HDMI_D0_P', 9: 'HDMI_D0_N', 10: 'HDMI_CK_P', 12: 'HDMI_CK_N', 13: 'HDMI_CEC', 14: 'HDMI_UTIL', 15: 'HDMI_SCL', 16: 'HDMI_SDA', 18: 'HDMI_5V', 19: 'HDMI_HPD', 2: 'GND', 5: 'GND', 8: 'GND', 11: 'GND', 17: 'GND'}
 H.part('J7', 'Connector:HDMI_A_1.4', 'HDMI (TV)', 320, 90, {**hd, 'SH': 'GND'}, 'Connector_HDMI:HDMI_A_Amphenol_10029449-x01xLF_Horizontal')
-H.part('J6', 'Connector_Generic_MountingPin:Conn_01x20_MountingPin', 'Ribbon from the Tang Nano, 20 x 0.5 mm', 60, 85, {**hd, 20: 'GND', 'MP': 'GND'}, 'Connector_FFC-FPC:Hirose_FH12-20S-0.5SH_1x20-1MP_P0.50mm_Horizontal', note='order of the pins to be measured on the adapter plug')
+H.part('J6', 'Connector_Generic_MountingPin:Conn_01x20_MountingPin', 'Ribbon from the Tang Nano, 20 x 0.5 mm', 60, 85, {**{21 - p: s for p, s in hd.items()}, 1: 'GND', 'MP': 'GND'}, 'Connector_FFC-FPC:Hirose_FH12-20S-0.5SH_1x20-1MP_P0.50mm_Horizontal', note='order of the pins to be measured on the adapter plug')
 for u, x, (a, b) in (('U3', 150, ('D2', 'D1')), ('U4', 230, ('D0', 'CK'))):
     H.part(u, 'Power_Protection:TPD4E05U06DQA', 'TPD4E05U06DQA', x, 85, {1: f'HDMI_{a}_P', 10: f'HDMI_{a}_P', 2: f'HDMI_{a}_N', 9: f'HDMI_{a}_N', 4: f'HDMI_{b}_P', 7: f'HDMI_{b}_P', 5: f'HDMI_{b}_N', 6: f'HDMI_{b}_N', 3: 'GND', 8: 'GND'}, 'Package_SON:USON-10_2.5x1.0mm_P0.5mm')
 H.flag('HDMI_5V', 280, 70)
 H.text('HDMI', 20, 25, 3, True)
-H.text('The picture leaves the Tang Nano only at its own HDMI socket. A plug with a flat ribbon (20 wires, 0.5 mm, sold for cameras) brings it to J6.\nTHE ORDER OF THE WIRES DIFFERS BETWEEN MAKERS: measure the plug, then correct the list for J6 before ordering.\nU3, U4 protect against static. Pairs of 100 ohm. The 5 V for the TV comes from the Tang Nano too.', 20, 33)
+H.text('The picture leaves the Tang Nano only at its own HDMI socket. A plug with a flat ribbon (20 wires, 0.5 mm, sold for cameras) brings it to J6.\nThe ribbon turns back on itself, so its first wire (HDMI pin 1) arrives at contact 20 of J6: drawn for a plug with the wires in HDMI order.\nTHE ORDER OF THE WIRES DIFFERS BETWEEN MAKERS: measure the plug, then correct the list for J6 before ordering.\nU3, U4 protect against static. Pairs of 100 ohm. The 5 V for the TV comes from the Tang Nano too.', 20, 33)
 
 # ---- 4 hub ------------------------------------------------------------------------------
 U = Sheet('usb-hub', 'USB hub with 7 ports')

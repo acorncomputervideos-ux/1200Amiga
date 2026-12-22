@@ -1,4 +1,4 @@
-# Tang Nano 20K board for the THEA1200 case: circuit and places of the parts
+# Tang Nano 20K board for the THEA1200 case: circuit and board
 
 A board in the shape of the THEA1200's main board, that carries two bought modules on
 sockets: a Sipeed Tang Nano 20K, which becomes an Amiga with
@@ -6,14 +6,17 @@ sockets: a Sipeed Tang Nano 20K, which becomes an Amiga with
 mouse and joysticks. It is the other way to do what [cm4-board](../cm4-board/README.md) does
 with a Compute Module 4; Pi4000 does not run on it.
 
-**Draft 1: circuit and places, no tracks yet. Never built. Not for ordering.**
+**Draft 1: circuit, places and tracks. Never built, not reviewed. Not for ordering.**
 
-![The board with a place for every part](../../docs/images/tang-board-placement.png)
+![The board with parts and tracks](../../docs/images/tang-board-placement.png)
 
 - `tang-board.pdf`: the circuit, six pages; `tang-board-placement.pdf`: the board in real size
 - `tang-board.kicad_pro`: open this in KiCad 7 or later
 - `make_schematic.py`, `make_module_footprint.py`, `make_board.py`: made them, from lists of
   parts, nets, sizes and places. Do not run them again once something is changed in KiCad
+- `make_tracks.py`, `tracks.txt`: the tracks. HDMI, USB, supply and planes are drawn by rule. The rest
+  came from the autorouter Freerouting, and around the hub from cm4-board, which is the same there.
+  `make_tracks.py keep` draws the rules again and keeps the rest
 
 ## How it works
 
@@ -42,6 +45,13 @@ or of this repository.
 - KiCad 9's electrical rules check: no errors, no warnings
 - all 514 pins of the 101 parts are on the net they were meant for
 - the pins of the Tang Nano that are used: the same in two of Sipeed's pictures, from above and below
+- tracks: KiCad's rules show every line connected, no shorts, all distances kept (at least 0.15 mm,
+  holes 0.2 mm). What it still lists is harmless: outlines of the sockets beyond the edge, holes sized
+  on purpose, R12 left empty, a few loose track ends, and the plug of the lights (below)
+- HDMI: 25 to 30 mm, equal within 0.1 mm in a pair. The ribbon turns back on itself, so its wires arrive
+  in the opposite order; the four pairs cross at the bottom of the board, over ground of their own
+- USB: pairs equal within 0.5 mm, the socket inside 3.7 mm, which USB 2 allows
+- 5 V: calculated loss in the copper about 20 mV from the socket to the furthest user
 - no part is on top of another. The plug of the lights is closer than recommended to the front
   socket of the Pico (they do not touch)
 
@@ -49,7 +59,7 @@ or of this repository.
 
 | What | Where |
 |---|---|
-| **Ribbon for HDMI: makers order the wires differently.** Measure the bought plug, then correct J6 | J6, page 4 |
+| **Ribbon for HDMI: makers order the wires differently.** Drawn for a plug with the wires in HDMI order, HDMI pin 1 at contact 20 of J6. Measure the bought plug, then correct J6 and the tracks | J6, page 4 |
 | **Pico: the program must use GP2 and GP3 for USB.** Found for another project with the same FPGA Companion; NanoMig's own program is to be checked | M2, page 3 |
 | Height: the modules sit about 11 mm above the board, the Tang's HDMI plug higher still. Is there room in the case? | M1, M2 |
 | Rows of the Tang Nano (20.32 mm apart) measured in a picture, to be checked on a real one | M1 |
@@ -57,4 +67,5 @@ or of this repository.
 | Pins of the LM66100 written from memory: check with the datasheet | U5, U19 |
 | Do Tang pins 15 and 16 show anything useful with NanoMig | page 3 |
 | Keyboard ribbon: side of the contacts. **The wrong way round it can destroy the keyboard** | J14 |
-| Tracks | all |
+| Pairs: widths calculated for four layers with 0.1 mm between the outer and the next layer; to be checked with the maker's layers | maker of the board |
+| Review by somebody who has made such boards | all |

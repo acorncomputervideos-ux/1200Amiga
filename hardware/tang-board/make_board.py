@@ -43,7 +43,7 @@ U3 60.4 48.4 270  U4 57.3 48.4 270
 R9 39.5 3 90      R10 38.4 3 90     R11 37.3 3 90     R12 36.2 3 90
 # 5 V of the modules, under them; hub line of the Pico
 U5 9.5 33.0 0     C15 13.0 33.0 90  C16 7.0 33.0 90    U19 50.0 21.6 0   C10 53.4 21.6 90   C11 47.4 21.6 90
-R13 60.2 10.0 0   R14 60.2 11.2 0
+R13 60.2 11.2 0   R14 60.2 10.0 0
 # start of the hub
 R7 107.6 20.6 0   C17 107.6 21.8 0
 # hub: supply capacitors at their pins, between the pairs
@@ -58,7 +58,7 @@ U13 75.85 44.95 90 U7 81.0 45.1 0    C31 84.7 44.6 90  C30 81 42.8 0     C32 78.
 U14 93.95 44.95 90 U8 99.0 45.1 0   C34 102.3 44.6 90   C33 99.0 42.8 0   C35 96.25 45.0 90
 U15 112.7 44.95 90 U9 108.0 45.1 0  C37 104.7 44.6 90 C36 108.0 42.8 0  C38 115.0 45.0 90
 U16 131.35 44.95 90 U10 136.3 45.1 0 C40 139.6 44.6 90 C39 136.3 42.8 0 C41 133.6 45.0 90
-U17 103.2 36.6 0  U11 95.2 36.8 180 C43 90.7 36.9 90  C42 92.6 36.8 90  C44 88.0 38.2 0
+U17 103.2 36.6 0  U11 95.2 36.8 180 C43 90.7 36.9 90  C42 92.6 36.8 90  C44 86.6 38.2 0
 U18 131.6 32.1 180 U12 131.6 36.4 0 C46 131.6 39.35 0    C45 128.4 28.7 90  C47 131.6 29.6 0
 """
 # --------------------------------------------------------------------------------
@@ -163,7 +163,7 @@ def board():
     place('M2', *PICO, 270)
     place('J14', WIDTH - 4.2, Y(KEYBOARD_D), 90)        # contact 1, 5 V, towards the back
     place('J5', LIGHTS, 3.3, 180)
-    place('J6', 60.6, 37.2, 90)                         # ribbon comes from the right
+    place('J6', 60.6, 38.0, 90)                         # ribbon comes from the right
     for ref, x, y, rot in re.findall(r'([A-Z]+\d+) ([\d.]+) ([\d.]+) (\d+)', SMALL): place(ref, float(x), float(y), int(rot))
     missing = set(PARTS) - done; missing = {m for m in missing if m[0] != '#'}
     assert not missing, missing
