@@ -214,7 +214,7 @@ def finish():
     lines aside (they are then drawn again), but never a pair, a pad or anything else drawn by hand"""
     import heapq, itertools, cv2, numpy as np
     G = 10; NX, NY = 1414, 616; LAY = (pcbnew.F_Cu, pcbnew.B_Cu); PLANES = {'GND', '+5V', '+3V3_HUB', 'VBUS_IN'}
-    past = np.zeros((2, NY, NX), np.float32); power = ('USB1_5V', 'USB2_5V', 'USB3_5V', 'USB4_5V', 'USB5_5V', 'USB6_5V', 'HDMI_5V', 'TANG_5V', 'PICO_5V', 'LED_COM')
+    past = np.zeros((2, NY, NX), np.float32); power = ('USB1_5V', 'USB2_5V', 'USB3_5V', 'USB4_5V', 'USB5_5V', 'USB6_5V', 'HDMI_5V', 'TANG_5V', 'PICO_5V', 'LED_COM', 'LED_SUP')
     def mask(items, l, grow):
         m = np.zeros((NY, NX), np.uint8)
         for i in items:

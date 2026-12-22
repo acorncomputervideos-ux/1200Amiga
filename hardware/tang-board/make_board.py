@@ -40,7 +40,8 @@ C5 39.2 52.0 0    C6 39.2 54.4 0    C7 42.05 51.75 90   R1 37.0 57.0 90   R2 38.
 # HDMI: protection between ribbon and socket
 U3 60.4 48.4 270  U4 57.3 48.4 270
 # lights
-R9 39.5 3 90      R10 38.4 3 90     R11 37.3 3 90     R12 36.2 3 90
+R9 39.5 3 90      R10 38.4 3 90     R11 37.3 3 90
+U20 40.0 14.0 0    C48 45.0 12.0 0   R12 40.0 17.9 0   F1 72.6 27.6 90
 # 5 V of the modules, under them; hub line of the Pico
 U5 9.5 33.0 0     C15 13.0 33.0 90  C16 7.0 33.0 90    U19 50.0 21.6 0   C10 53.4 21.6 90   C11 47.4 21.6 90
 R13 60.2 11.2 0   R14 60.2 10.0 0
@@ -164,11 +165,12 @@ def board():
     place('J14', WIDTH - 4.3, Y(KEYBOARD_D), 90)        # contact 1, 5 V, towards the back
     place('J5', LIGHTS, 3.3, 180)
     place('J3', 83.81, 25.0, 270)                       # contact 4, GND, at the left
+    place('J15', 66.0, 23.6, 90); place('J16', 66.0, 28.0, 90)      # jumpers for the lights
     place('J6', 60.6, 38.0, 90)                         # ribbon comes from the right
     for ref, x, y, rot in re.findall(r'([A-Z]+\d+) ([\d.]+) ([\d.]+) (\d+)', SMALL): place(ref, float(x), float(y), int(rot))
     missing = set(PARTS) - done; missing = {m for m in missing if m[0] != '#'}
     assert not missing, missing
-    for s, x, y in (('TANG NANO 20K', 38, 39.2), ('PICO', 28, 17.15), ('GND', 76.19, 27.6), ('D+', 78.73, 27.6), ('D-', 81.27, 27.6), ('USB FROM PICO', 80, 29.4), ('FAN 5V GND', 110.3, 23.3), ('5V', 117, 22.4), ('3V3', 120, 22.4), ('GND', 123, 22.4)): text(s, x, y, 'F.SilkS', .8)
+    for s, x, y in (('TANG NANO 20K', 38, 39.2), ('PICO', 28, 17.15), ('GND', 76.19, 27.6), ('D+', 78.73, 27.6), ('D-', 81.27, 27.6), ('USB FROM PICO', 80, 29.4), ('LIGHTS', 68.5, 25.8), ('3V3', 62.9, 23.6), ('5V', 73.9, 23.6), ('INVERT', 67.3, 30.2), ('FAN 5V GND', 110.3, 23.3), ('5V', 117, 22.4), ('3V3', 120, 22.4), ('GND', 123, 22.4)): text(s, x, y, 'F.SilkS', .8)
     b = DEPTH_L
     for i, x in enumerate([BUTTON, USBC, HDMI] + USB): dim((0, b), (x, b), 6 + 3.5 * i)
     dim((0, b), (WIDTH, b), 30.5); dim((0, 0), (LEFT, 0), -5); dim((0, 0), (0, b), -5, True); dim((WIDTH, Y(DEPTH_R)), (WIDTH, b), 6, True)

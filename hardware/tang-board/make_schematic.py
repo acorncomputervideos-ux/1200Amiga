@@ -90,6 +90,9 @@ def own(n):
         return ic(n, 'M', f(1, 21, 1), f(40, 20, -1), 30.48)
     if n == 'LM66100':
         return ic(n, 'U', [(1, 'VIN', 'power_in'), None, (3, '~{CE}', 'input')], [(6, 'VOUT', 'power_out'), None, (5, 'ST', 'open_collector'), (4, 'NC', 'passive')], 15.24, [(2, 'GND', 'power_in')])
+    if n == '74LVC86':
+        return ic(n, 'U', [(1, '1A', 'input'), (2, '1B', 'input'), None, (4, '2A', 'input'), (5, '2B', 'input'), None, (9, '3A', 'input'), (10, '3B', 'input'), None, (12, '4A', 'input'), (13, '4B', 'input'), None, (14, 'VCC', 'power_in')],
+                  [(3, '1Y = 1A xor 1B', 'output'), None, None, (6, '2Y', 'output'), None, None, (8, '3Y', 'output'), None, None, (11, '4Y', 'output')], 25.4, [(7, 'GND', 'power_in')])
     if n == 'LTC2954-2':
         return ic(n, 'U', [(1, 'VIN', 'power_in'), None, (2, '~{PB}', 'input'), None, (8, '~{KILL}', 'input')],
                   [(6, '~{EN}', 'open_collector'), None, (5, '~{INT}', 'open_collector'), None, (3, 'ONT', 'passive'), (7, 'PDT', 'passive')], 20.32, [(4, 'GND', 'power_in')])
@@ -212,8 +215,12 @@ for u, y, net, c in (('U5', 190, 'TANG_5V', 15), ('U19', 230, 'PICO_5V', 10)):
     M.c(f'C{c}', '10u', 110, y, net, fp=SM['C8']); M.c(f'C{c + 1}', '100n', 125, y, net)
 M.part('J4', 'Connector_Generic:Conn_01x02', 'Fan 5 V', 380, 72, {1: '+5V', 2: 'GND'}, 'Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical')
 M.part('J5', 'Connector_Generic:Conn_01x05', 'Lights, 1.25 mm', 215, 190, {5: 'LED1', 4: 'LED2', 3: 'LED3', 2: 'GND', 1: 'LED_COM'}, 'Connector_Molex:Molex_PicoBlade_53261-0571_1x05-1MP_P1.25mm_Horizontal', note='size, distance and place agree with photos')
-M.r('R9', '470R', 262, 190, 'GND', 'LED1'); M.r('R10', '470R', 274, 190, 'LED2_IO', 'LED2'); M.r('R11', '470R', 286, 190, 'LED3_IO', 'LED3')
-M.r('R12', '0R', 310, 190, '+3V3_HUB', 'LED_COM', dnp=True)
+M.r('R9', '470R', 262, 190, 'LED1_DRV', 'LED1'); M.r('R10', '470R', 274, 190, 'LED2_DRV', 'LED2'); M.r('R11', '470R', 286, 190, 'LED3_DRV', 'LED3')
+M.part('U20', 'own:74LVC86', '74LVC86APW', 345, 200, {1: 'GND', 2: 'LED_POL', 3: 'LED1_DRV', 4: 'LED2_IO', 5: 'LED_POL', 6: 'LED2_DRV', 9: 'LED3_IO', 10: 'LED_POL', 8: 'LED3_DRV', 12: 'GND', 13: 'GND', 11: None, 7: 'GND', 14: '+3V3_HUB'}, 'Package_SO:TSSOP-14_4.4x5mm_P0.65mm')
+M.c('C48', '100n', 385, 200, '+3V3_HUB'); M.r('R12', '10k', 385, 225, 'LED_POL', 'GND')
+M.part('J16', 'Connector_Generic:Conn_01x02', 'Lights the other way round', 345, 235, {1: '+3V3_HUB', 2: 'LED_POL'}, 'Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical', note='push-on jumper, at first without')
+M.part('J15', 'Connector_Generic:Conn_01x03', 'Lights: 3.3 V or 5 V', 215, 225, {1: '+3V3_HUB', 2: 'LED_SUP', 3: '+5V'}, 'Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical', note='push-on jumper, at first without')
+M.part('F1', 'Device:Polyfuse', '100 mA', 262, 225, {1: 'LED_SUP', 2: 'LED_COM'}, 'Fuse:Fuse_0603_1608Metric')
 M.text('The Amiga', 20, 20, 3, True)
 M.text('M1 runs NanoMig. The card with the disks goes into its own slot,\nthe picture comes out of its own HDMI socket.', 20, 28)
 M.text('Keyboard, mouse and joysticks', 150, 20, 3, True)
@@ -221,7 +228,7 @@ M.text('M2 runs FPGA Companion and talks to M1 over five wires\n(M1 42, 41, 56, 
 M.text('5 V for the modules', 20, 160, 3, True)
 M.text('U5, U19: 5 V goes in but never back. So a module may be joined to a computer\nwith its own USB socket (to load its program) while it sits here.', 20, 168)
 M.text('The three lights of the case', 200, 150, 3, True)
-M.text('Order as printed on the original board, from the left: LED1, LED2, LED3, GND and a supply (label hard to read, probably 3.3 V).\nR12 stays empty until that supply is measured. Pin 1 of this plug is on the right.\nLED1: on whenever the computer is on. LED2, LED3: as the lights on the Tang Nano at its pins 15 and 16.', 200, 157)
+M.text('Order as printed on the original board, from the left: LED1, LED2, LED3, GND and a supply (label hard to read). Pin 1 of this plug is on the right.\nJ15 chooses its supply: 3.3 V first, 5 V if that is too little; F1 protects it. No jumper: no supply.\nJ16: without a jumper a low level lights a lamp; with one, a high level.\nLED1: on whenever the computer is on. LED2, LED3: as the lights on the Tang Nano at its pins 15 and 16.', 200, 157)
 
 # ---- 3 HDMI ---------------------------------------------------------------------------
 H = Sheet('hdmi', 'HDMI: from the Tang Nano to the back of the case')
@@ -293,9 +300,9 @@ def text(t, x, y, size, bold=''): o.append('(text "%s" (at %g %g 0) (effects (fo
 text('A Tang Nano 20K in the THEA1200 case', 30, 25, 5, ' bold')
 text('Circuit, draft 1. Nets with the same name are connected, on all pages.', 30, 38, 2)
 for a, b in (((85, 72), (110, 72)), ((165, 72), (190, 72)), ((137, 88.5), (137, 105)), ((165, 122), (190, 122))): o.append(f'(polyline (pts (xy {a[0]} {a[1]}) (xy {b[0]} {b[1]})) (stroke (width 0.6) (type solid)) (uuid {uid("pl", a)}))')
-text('Still to be measured or found out before a board is made:\n- keyboard ribbon: contacts on its top or underside (page 6)\n- lights: voltage of the fifth wire (page 3)\n- HDMI ribbon: order of the wires in its plug (page 4)\n- the Pico program: USB on GP2 and GP3 (page 3)\n- height and place of button and sockets\n- everything checked by an expert', 30, 150, 2.4)
+text('Still to be measured or found out before a board is made:\n- lights: which jumpers they need (page 3)\n- HDMI ribbon: order of the wires in its plug (page 4)\n- the Pico program: USB on GP2 and GP3 (page 3)\n- height and place of button and sockets\n- everything checked by an expert', 30, 150, 2.4)
 open(f'{HERE}/{NAME}.kicad_sch', 'w').write(f'(kicad_sch (version 20230121) (generator eeschema)\n(uuid {ROOT})\n(paper "A4")\n' + title('Overview') + '(lib_symbols)\n' + '\n'.join(o) + '\n(sheet_instances (path "/" (page "1")))\n)\n')
-ours = '\n'.join(own(n) for n in ('Tang_Nano_20K', 'Pico', 'LM66100', 'LTC2954-2', 'USB2517'))
+ours = '\n'.join(own(n) for n in ('Tang_Nano_20K', 'Pico', 'LM66100', '74LVC86', 'LTC2954-2', 'USB2517'))
 open(f'{HERE}/own.kicad_sym', 'w').write(f'(kicad_symbol_lib (version 20220914) (generator kicad_symbol_editor)\n{ours}\n)\n')
 open(f'{HERE}/sym-lib-table', 'w').write('(sym_lib_table\n  (version 7)\n  (lib (name "own")(type "KiCad")(uri "${KIPRJMOD}/own.kicad_sym")(options "")(descr "Tang Nano 20K, Pico, LM66100, USB2517, LTC2954"))\n)\n')
 open(f'{HERE}/fp-lib-table', 'w').write('(fp_lib_table\n  (version 7)\n  (lib (name "own")(type "KiCad")(uri "${KIPRJMOD}/own.pretty")(options "")(descr "Tang Nano 20K, Pico"))\n)\n')

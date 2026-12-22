@@ -18,6 +18,8 @@ HDMI crossing / other lines. Smallest track 0.12 mm, distance 0.15 mm, hole 0.2 
 6. **AMS1117** U2: up to 0.8 W; is the copper round it enough?
 7. **USB-C socket** J1: its legs come within 0.3 mm of the edge of the board.
 8. Closer than the recommended room for assembly: J5 and the front socket of the Pico, J14 and U2.
-9. Widths of the 5 V paths at 3 A. Calculated loss in the copper about 20 mV; heat was not calculated.
+9. **Lights** (page 3): U20 (74LVC86) turns the levels round with J16; J15 chooses 3.3 V or 5 V, through F1 (100 mA).
+   With 5 V the outputs only reach 3.3 V: may a light glow when it should be off?
+10. Widths of the 5 V paths at 3 A. Calculated loss in the copper about 20 mV; heat was not calculated.
 
 What must be measured on the real machine is in [README.md](README.md) under "Open".
