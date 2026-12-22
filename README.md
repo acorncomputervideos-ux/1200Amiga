@@ -29,9 +29,10 @@ scripts/test-thea1200-usb-qemu.sh                           # its USB
 ```
 
 Another way into the same case, still an idea: a board of the same shape for a
-Raspberry Pi Compute Module 4, [docs/CM4-BOARD.md](docs/CM4-BOARD.md). Another version of that board, for a Tang Nano 20K
-with NanoMig in place of Pi4000, is in [hardware/tang-board](hardware/tang-board/README.md). Its USB driver
+Raspberry Pi Compute Module 4, [docs/CM4-BOARD.md](docs/CM4-BOARD.md). Its USB driver
 is written and works in QEMU (`scripts/test-cm4-usb-qemu.sh`), untested on a module.
+Another version of the board, for a Tang Nano 20K with NanoMig in place of Pi4000:
+[hardware/tang-board](hardware/tang-board/README.md), a draft without tracks.
 
 Everything else is Pi4000 as it was, for the Raspberry Pi 3, 4 and 500:
 [README-Pi4000.md](README-Pi4000.md). Licences are those of Pi4000; every file
