@@ -225,6 +225,34 @@ real project, not a copy-paste — but it upgrades Option B's realistic ceiling
 from "a nicer Amiberry" to "a full GL-accelerated multi-system box, Amiga
 included, from a stick."
 
+### OverBerry — someone's already built the "full 64-bit Amiberry in the case"
+
+Found in the wild (Dec 2026, EAB / GenerationAmiga / Oasis BBS): **OverBerry**, a
+custom firmware that **replaces THE A1200's entire software stack** with a **full
+64-bit Amiberry** (not the stock 32-bit Lite derivative), boots directly from
+internal storage (no USB stick needed to start), and adds per-game hardware
+settings, rewind, a shared box-art view and Wi-Fi via a USB dongle.
+
+This is close to the dream — a genuinely better Amiga, running as the console
+itself, in the case. **But the catch is exactly the route ruled out at the
+start: the developer installs it from a PC over a USB cable — i.e. the FEL
+route** (internal uBOOT button + PC + cable). There is no USB-stick install.
+
+Caveats, honestly: as of late Dec 2026 it's **unreleased and in development**,
+the GitHub repo is **disputed/unverified** (two different accounts were linked;
+a moderator asked "which GitHub?"), the community flagged it as new and possibly
+machine-generated, and a full-firmware flash carries real brick risk. **Not
+something to put on your console yet** — one to watch on the
+[EAB "Hacks, Mods, Downloads for THE A1200" thread](https://eab.abime.net/showthread.php?p=1839724).
+
+**What it proves for us:** custom firmware (and by extension bare-metal) on THE
+A1200 is real and achievable, and the community's actual install route is **FEL
+over the USB cable** — the very thing `tools/thea1200_fel_boot.sh` tools up. So
+if the one-time FEL route (case open once, button, PC cable — no soldering, no
+permanent serial) is ever acceptable, *both* OverBerry's full Amiberry *and* our
+bare-metal Emu68 become reachable by the same path. If it is not, Potion1
+(USB-only) remains the no-case route, with the Option-B ceiling above.
+
 ### Option A is well-documented too
 
 The dump's `usb-provisioning.md` shows the stock launcher looks on USB for your
