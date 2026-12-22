@@ -32,31 +32,31 @@ KEYBOARD_D, LIGHTS = 29.4, 47.0                 # middle of the plugs: at the ri
 # The small parts: x from the left end, y from the FRONT edge, turn in degrees.
 SMALL = """
 # 5 V in, switch and button chip, between the button and HDMI
-D1 30.6 51.2 0    C1 25.9 50.6 90   Q1 21.7 50.2 0    U1 22.0 55.4 0    C4 19.6 52.85 0   R5 22.4 52.85 0
-C5 38.2 50.3 90   C6 40.6 50.3 90   C7 39.6 53.7 0    R1 37.0 55.5 90   R2 38.2 55.5 90   Q2 39.1 58.8 0  R6 40.9 55.5 90
+D1 30.6 51.9 0    C1 25.9 51.75 90  Q1 21.7 50.4 180  U1 22.0 55.6 0    C4 19.6 53.0 0    R5 22.4 53.0 0
+C5 39.2 51.25 0   C6 39.2 53.7 0    C7 42.25 51.6 90  R1 37.0 55.95 90  R2 38.2 55.95 90  Q2 39.1 58.95 0  R6 40.9 55.95 90
 R3 16.8 48.4 0    R4 16.8 49.5 0    C2 14.7 48.4 0    C3 14.7 49.5 0    R7 12.6 48.4 0
 # HDMI: protection right behind the socket
-U3 55.2 49.8 270  U4 51.2 49.8 270  F1 63.9 57.5 90   C14 63.9 53.5 0
+U3 55.1 51.0 270  U4 52.0 51.0 270  F1 63.9 57.5 90   C14 63.9 53.5 0
 # front edge of the left part: lights, supply of the module, for testing
 R9 39.5 3 90      R10 38.4 3 90     R11 37.3 3 90     R12 36.2 3 90
 C10 24 5.9 0      C11 24 4.3 0      C12 20 5.9 0      C13 20 4.3 0      R8 27.3 5.9 0
 J2 12.1 2.2 90    J3 28.4 2.2 90    TP4 21.3 1.8 0    TP5 24.2 1.8 0
 # microSD
-U5 76.6 39 0      C15 80.4 39 90    C16 72.6 37.4 0   C17 72.6 38.5 0   R15 72.6 39.6 0
-# hub
-U6 120.5 31.5 90  C18 118.3 37.6 0  C19 121 37.6 0    C20 126.5 31.4 90 C26 126.5 29.2 90
-C22 114.5 28.4 90 C23 114.5 30.4 90 C27 114.5 35 90   C24 114.5 37 90   C21 113.9 26 0    R16 112.3 28.2 0
-Y1 111.9 33.2 90  C28 111.9 30.3 0  C29 111.9 37.5 0  R17 113.05 36.15 0 C25 111 24.6 0
-RN1 116.5 24.4 0  RN2 119 24.4 0    RN3 121.5 24.4 0  RN4 124 24.4 0
+U5 85.6 34.6 0    C15 88.75 32.0 90  C16 82.6 34.6 90  C17 85.6 32.2 180 R15 85.6 31.1 180
+# hub: supply capacitors at their pins, between the pairs
+U6 120.5 31.5 90  C18 118.75 37.95 270  C19 121.25 37.95 270
+C20 127.05 32.0 0  C26 127.05 31.0 0  C22 113.9 29.15 180 C23 113.9 31.4 180 C27 114.0 34.35 180 R17 114.0 35.4 180 C24 114.0 36.45 180
+C21 117.3 23.6 270 R16 111.4 31.3 0 Y1 110.6 35.1 180 C28 111.9 37.8 180 C29 109.7 37.8 180 C25 111 25 0
+RN1 115.0 24.3 270 RN2 119.55 24.3 270 RN3 124.0 24.3 270 RN4 127 35.3 180
 # 3.3 V for the hub, fan, test points
 U2 130.5 23 0     C8 137.2 20.4 0   C9 137.2 22.8 0   J4 110.5 21 90    TP1 117 20.6 0    TP2 120 20.6 0  TP3 123 20.6 0
-# every USB socket: switch, protection, capacitors
-U13 76.4 45.1 0   U7 81.0 45.1 0    C31 84.7 44.6 90  C30 81 42.8 0     C32 76.4 42.8 0
-U14 94 45.1 0     U8 98.5 45.1 0    C34 102 44.6 90   C33 98.5 42.8 0   C35 94 42.8 0
-U15 112.7 45.1 0  U9 108.3 45.1 0   C37 104.7 44.6 90 C36 108.3 42.8 0  C38 112.7 42.8 0
-U16 131.3 45.1 0  U10 135.9 45.1 0  C40 139.5 44.6 90 C39 135.9 42.8 0  C41 131.3 42.8 0
-U17 99 36.5 0     U11 103.5 36.5 0  C43 107.3 36.6 90 C42 103.5 38.9 0  C44 99 38.9 0
-U18 129.3 31 0    U12 129.3 34.7 0  C46 133.6 33 90   C45 129.3 27.6 0  C47 129.3 28.7 0
+# every USB socket: switch, protection (the lines run through it), capacitors
+U13 75.85 44.95 90 U7 81.0 45.1 0    C31 84.7 44.6 90  C30 81 42.8 0     C32 78.25 45.0 90
+U14 93.95 44.95 90 U8 99.0 45.1 0   C34 102.3 44.6 90   C33 99.0 42.8 0   C35 96.25 45.0 90
+U15 112.7 44.95 90 U9 108.0 45.1 0  C37 104.7 44.6 90 C36 108.0 42.8 0  C38 115.0 45.0 90
+U16 131.35 44.95 90 U10 136.3 45.1 0 C40 139.6 44.6 90 C39 136.3 42.8 0 C41 133.6 45.0 90
+U17 103.2 36.6 0  U11 95.2 36.8 180 C43 90.7 36.9 90  C42 92.6 36.8 90  C44 88.0 38.2 0
+U18 131.6 32.1 180 U12 131.6 36.4 0 C46 131.6 39.35 0    C45 128.4 28.7 90  C47 131.6 29.6 0
 """
 # --------------------------------------------------------------------------------
 
@@ -163,11 +163,12 @@ def board():
     for ref, x, y, rot in re.findall(r'([A-Z]+\d+) ([\d.]+) ([\d.]+) (\d+)', SMALL): place(ref, float(x), float(y), int(rot))
     missing = set(PARTS) - done; missing = {m for m in missing if m[0] != '#'}
     assert not missing, missing
-    for s, x, y in (('GND TX RX', 14.6, 4.8), ('BOOT', 29.7, 4.8), ('5V FAN GND', 111.8, 23.2), ('5V', 117, 22.4), ('3V3', 120, 22.4), ('GND', 123, 22.4), ('card', 73.5, 38.0 - 8)): text(s, x, y, 'F.SilkS', .7)
+    for s, x, y in (('GND TX RX', 14.6, 4.8), ('BOOT', 29.7, 4.8), ('FAN 5V GND', 110.3, 23.3), ('5V', 117, 22.4), ('3V3', 120, 22.4), ('GND', 123, 22.4), ('card', 73.5, 38.0 - 8)): text(s, x, y, 'F.SilkS', .8)
     b = DEPTH_L
     for i, x in enumerate([BUTTON, USBC, HDMI] + USB): dim((0, b), (x, b), 6 + 3.5 * i)
     dim((0, b), (WIDTH, b), 30.5); dim((0, 0), (LEFT, 0), -5); dim((0, 0), (0, b), -5, True); dim((WIDTH, Y(DEPTH_R)), (WIDTH, b), 6, True)
     text('DRAFT: parts placed, no tracks yet. Not for ordering.\nSizes measured in photos.\nBack of the case is at the bottom.', LEFT + 5, 5, 'Cmts.User', 2, ' (justify left)')
+    if os.path.exists(f'{HERE}/tracks.txt'): out.append(re.sub(r'\(net @([^@]*)@\)', lambda m: f'(net {NETS[m[1]]})', re.sub(r'\(net @([^@]*)@\) \(net_name @@\)', lambda m: f'(net {NETS[m[1]]}) (net_name "{m[1]}")', open(f'{HERE}/tracks.txt').read())))
     names = [(0, 'F.Cu', 'signal'), (1, 'In1.Cu', 'power'), (2, 'In2.Cu', 'power'), (31, 'B.Cu', 'signal'), (32, 'B.Adhes', 'user'), (33, 'F.Adhes', 'user'), (34, 'B.Paste', 'user'), (35, 'F.Paste', 'user'), (36, 'B.SilkS', 'user'), (37, 'F.SilkS', 'user'), (38, 'B.Mask', 'user'), (39, 'F.Mask', 'user'),
              (40, 'Dwgs.User', 'user'), (41, 'Cmts.User', 'user'), (44, 'Edge.Cuts', 'user'), (45, 'Margin', 'user'), (46, 'B.CrtYd', 'user'), (47, 'F.CrtYd', 'user'), (48, 'B.Fab', 'user'), (49, 'F.Fab', 'user')]
     layers = '\n'.join(f'({n} "{l}" {t})' for n, l, t in names)

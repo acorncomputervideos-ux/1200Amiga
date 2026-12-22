@@ -7,7 +7,8 @@
     "min_hole_to_hole": 0.25,
     "min_clearance": 0.1,
     "min_track_width": 0.1,
-    "min_via_diameter": 0.4
+    "min_via_diameter": 0.4,
+    "min_resolved_spokes": 1
    }
   }
  },
@@ -22,8 +23,45 @@
     "name": "Default",
     "clearance": 0.15,
     "track_width": 0.15,
+    "via_diameter": 0.45,
+    "via_drill": 0.2
+   },
+   {
+    "name": "Power",
+    "clearance": 0.15,
+    "track_width": 0.3,
     "via_diameter": 0.5,
     "via_drill": 0.25
+   }
+  ],
+  "netclass_patterns": [
+   {
+    "netclass": "Power",
+    "pattern": "+5V"
+   },
+   {
+    "netclass": "Power",
+    "pattern": "VBUS_IN"
+   },
+   {
+    "netclass": "Power",
+    "pattern": "USB?_5V"
+   },
+   {
+    "netclass": "Power",
+    "pattern": "HDMI_5V"
+   },
+   {
+    "netclass": "Power",
+    "pattern": "SD_VDD"
+   },
+   {
+    "netclass": "Power",
+    "pattern": "+3V3"
+   },
+   {
+    "netclass": "Power",
+    "pattern": "LED_COM"
    }
   ],
   "meta": {

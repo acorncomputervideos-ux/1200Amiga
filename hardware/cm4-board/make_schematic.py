@@ -246,12 +246,13 @@ H.text('R15 switches the card on before any software runs. Without it the module
 
 # ---- 4 hub ------------------------------------------------------------------------------
 U = Sheet('usb-hub', 'USB hub with 7 ports')
-dm = {1: 1, 2: 3, 3: 6, 4: 8, 5: 11, 6: 53, 7: 55}; pw = {1: 29, 2: 26, 3: 23, 4: 20, 5: 30, 6: 39, 7: 36}; oc = {1: 28, 2: 27, 3: 22, 4: 21, 5: 35, 6: 38, 7: 37}
+# the socket inside is on port 6 of the chip and the keyboard on its port 5: so no pair crosses another on the board
+dm = {1: 1, 2: 3, 3: 6, 4: 8, 5: 53, 6: 11, 7: 55}; pw = {1: 29, 2: 26, 3: 23, 4: 20, 5: 39, 6: 30, 7: 36}; oc = {1: 28, 2: 27, 3: 22, 4: 21, 5: 38, 6: 35, 7: 37}
 n = {p: '+3V3_HUB' for p in (5, 10, 52, 57, 64, 46, 24, 44)}
 n.update({62: 'HUB_1V8_PLL', 25: 'HUB_1V8', 59: 'USB_UP_P', 58: 'USB_UP_N', 43: 'EXTRST_N', 61: 'XTAL1', 60: 'XTAL2', 63: 'RBIAS', 19: 'GND', 13: 'GND', 65: 'GND', 32: None, 18: None, 16: None, 14: None})
 for i in range(1, 7): n.update({dm[i]: f'USB{i}_N', dm[i] + 1: f'USB{i}_P', pw[i]: f'USB{i}_PWR', oc[i]: f'USB{i}_OC_N'})
 n.update({55: 'P7_OFF', 56: 'P7_OFF', 36: None, 37: None})
-straps = [42, 41, 40, 45, 34, 48, 50, 51, 49, 47, 33, 31, 17, 15]
+straps = [48, 49, 50, 51, 41, 42, 45, 47, 31, 33, 34, 40, 15, 17]
 for i, p in enumerate(straps): n[p] = f'STRAP{i + 1}'
 U.part('U6', 'own:USB2517', 'USB2517-JZX', 110, 120, n, 'Package_DFN_QFN:QFN-64-1EP_9x9mm_P0.5mm_EP7.15x7.15mm_ThermalVias', note='pad size to be checked against the datasheet')
 for i in range(4):
@@ -264,7 +265,7 @@ U.r('R17', '12k 1%', 225, 205, 'RBIAS', 'GND')
 U.part('Y1', 'Device:Crystal_GND24', '24 MHz', 265, 205, {1: 'XTAL1', 2: 'GND', 3: 'XTAL2', 4: 'GND'}, 'Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm')
 U.c('C28', '27p, to suit Y1', 300, 205, 'XTAL1'); U.c('C29', '27p, to suit Y1', 325, 205, 'XTAL2')
 U.text('One USB port of the module becomes six', 20, 20, 3, True)
-U.text('Ports 1 to 4: sockets at the back. Port 5: inside. Port 6: keyboard. Port 7 is switched off by R16.\nBoard: every D+/D- pair 90 ohm, equal within 0.15 mm.', 20, 28)
+U.text('Ports 1 to 4: sockets at the back. USB 5: inside, on port 6 of the chip. USB 6: keyboard, on port 5. Port 7 is switched off by R16.\nBoard: every D+/D- pair 90 ohm, equal within 0.15 mm.', 20, 28)
 U.text('Settings, read by the chip at the start: all low', 215, 35, 3, True)
 U.text('Low means: built-in settings, nothing fixed, each port with its own power switch, normal signal strength, D+ and D- not swapped.', 215, 43)
 U.text('Supply. One 100n at each supply pin, 1u right at pins 25 and 62', 215, 115, 3, True)
@@ -307,7 +308,7 @@ ours = '\n'.join(own(n) for n in ('CM4_Lite', 'LTC2954-2', 'USB2517'))
 open(f'{HERE}/own.kicad_sym', 'w').write(f'(kicad_symbol_lib (version 20220914) (generator kicad_symbol_editor)\n{ours}\n)\n')
 open(f'{HERE}/sym-lib-table', 'w').write('(sym_lib_table\n  (version 7)\n  (lib (name "own")(type "KiCad")(uri "${KIPRJMOD}/own.kicad_sym")(options "")(descr "CM4, USB2517, LTC2954"))\n)\n')
 open(f'{HERE}/fp-lib-table', 'w').write('(fp_lib_table\n  (version 7)\n  (lib (name "own")(type "KiCad")(uri "${KIPRJMOD}/own.pretty")(options "")(descr "CM4"))\n)\n')
-json.dump({'board': {'design_settings': {'rules': {'min_copper_edge_clearance': .25, 'min_through_hole_diameter': .2, 'min_hole_to_hole': .25, 'min_clearance': .1, 'min_track_width': .1, 'min_via_diameter': .4}}}, 'libraries': {}, 'meta': {'filename': f'{NAME}.kicad_pro', 'version': 1}, 'net_settings': {'classes': [{'name': 'Default', 'clearance': .15, 'track_width': .15, 'via_diameter': .5, 'via_drill': .25}], 'meta': {'version': 3}},
+json.dump({'board': {'design_settings': {'rules': {'min_copper_edge_clearance': .25, 'min_through_hole_diameter': .2, 'min_hole_to_hole': .25, 'min_clearance': .1, 'min_track_width': .1, 'min_via_diameter': .4, 'min_resolved_spokes': 1}}}, 'libraries': {}, 'meta': {'filename': f'{NAME}.kicad_pro', 'version': 1}, 'net_settings': {'classes': [{'name': 'Default', 'clearance': .15, 'track_width': .15, 'via_diameter': .45, 'via_drill': .2}, {'name': 'Power', 'clearance': .15, 'track_width': .3, 'via_diameter': .5, 'via_drill': .25}], 'netclass_patterns': [{'netclass': 'Power', 'pattern': p} for p in ('+5V', 'VBUS_IN', 'USB?_5V', 'HDMI_5V', 'SD_VDD', '+3V3', 'LED_COM')], 'meta': {'version': 3}},
            'schematic': {}, 'sheets': [], 'text_variables': {}}, open(f'{HERE}/{NAME}.kicad_pro', 'w'), indent=1)
 if os.environ.get('PARTS'): json.dump(PARTS, open(os.environ['PARTS'], 'w'))
 print(len(PARTS), 'parts')
