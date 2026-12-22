@@ -51,8 +51,8 @@ That says the drawing is consistent. It does not say that the board works.
 
 | What | Where |
 |---|---|
-| Keyboard ribbon: the order is known from the labels on the keyboard's board (5V, 5V, D-, D+, GND, GND). Open: which side of the ribbon has the contacts, so which type of plug (the one drawn is a placeholder). **The wrong way round it can destroy the keyboard** | J14, page 6 |
-| Lights: order known (LED1, LED2, LED3, GND, supply; 1.25 mm). Open: exact plug (the one drawn is a placeholder), and the voltage of the supply | J5, page 3 |
+| Keyboard ribbon: the order is known from the labels on the keyboard's board (5V, 5V, D-, D+, GND, GND). Photos show the contacts of the ribbon below, which suits the plug drawn. Measure before the first start. **The wrong way round it can destroy the keyboard** | J14, page 6 |
+| Lights: order known (LED1, LED2, LED3, GND, supply; 1.25 mm). The plug drawn (Molex PicoBlade) agrees with photos in size and place. Open: the voltage of the supply, and whether a light comes on with a high or a low level | J5, page 3 |
 | HOME button: goes to the keyboard's board, nothing needed here. Open: which key it sends | software |
 | Size of the board: POWER IN to USB 4 measured on a real one, 100.8 mm as drawn. The rest (screws, depth, button) is from photos, 0.3 mm error expected | outline |
 | Height of the button and sockets, length of the button's plunger, card holder | SW1, J9 to J13, J8 |

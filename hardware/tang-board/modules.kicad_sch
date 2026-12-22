@@ -699,7 +699,7 @@
 (property "Value" "Lights, 1.25 mm" (at 214.63 198.12 0) (effects (font (size 1.27 1.27))))
 (property "Footprint" "Connector_Molex:Molex_PicoBlade_53261-0571_1x05-1MP_P1.25mm_Horizontal" (at 214.63 190.5 0) (effects (font (size 1.27 1.27)) hide))
 (property "Datasheet" "" (at 214.63 190.5 0) (effects (font (size 1.27 1.27)) hide))
-(property "Note" "type to be checked" (at 214.63 190.5 0) (effects (font (size 1.27 1.27)) hide))
+(property "Note" "size, distance and place agree with photos" (at 214.63 190.5 0) (effects (font (size 1.27 1.27)) hide))
 (instances (project "tang-board" (path "/c565a9a2-e72d-5d2f-a30f-e9311df19b70/08c0cd3e-8e92-5cc8-b1aa-8b1484809fb3" (reference "J5") (unit 1)))))
 (wire (pts (xy 209.55 185.42) (xy 207.01 185.42)) (stroke (width 0) (type default)) (uuid 3d75ca93-aeb3-5a42-bde2-09b6b8c3caf2))
 (global_label "LED_COM" (shape passive) (at 207.01 185.42 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid 56f1e761-e82d-59e2-aa3c-5d69f9d4cd80))

@@ -11,11 +11,11 @@ Quantity,References,Value,Footprint,Suggested part,Open
 1,J1,"USB-C, 5 V 3 A in",USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal,GCT USB4105-GF-A,
 1,J3,USB from the Pico: - D- D+ GND,PinHeader_1x04_P2.54mm_Vertical,any,
 1,J4,Fan 5 V,PinHeader_1x02_P2.54mm_Vertical,any,
-1,J5,"Lights, 1.25 mm",Molex_PicoBlade_53261-0571_1x05-1MP_P1.25mm_Horizontal,Molex 53261-0571,type to be confirmed by photo
+1,J5,"Lights, 1.25 mm",Molex_PicoBlade_53261-0571_1x05-1MP_P1.25mm_Horizontal,Molex 53261-0571,"looks right in photos (size, 1.25 mm); try the real plug before ordering many"
 1,J6,"Ribbon from the Tang Nano, 20 x 0.5 mm",Hirose_FH12-20S-0.5SH_1x20-1MP_P0.50mm_Horizontal,Hirose FH12-20S-0.5SH(55),order of the wires depends on the ribbon
 1,J7,HDMI (TV),HDMI_A_Amphenol_10029449-x01xLF_Horizontal,Amphenol 10029449-111RLF,
 5,J9 J10 J11 J12 J13,USB-A socket,USB_A_Molex_67643_Horizontal,Molex 67643 series,height to be measured
-1,J14,"Keyboard ribbon, 6 x 1.0 mm",TE_84952-6_1x06-1MP_P1.0mm_Horizontal,TE 84952-6 or 84953-6,"84952-6: contacts of the ribbon below; 84953-6: above"
+1,J14,"Keyboard ribbon, 6 x 1.0 mm",TE_84952-6_1x06-1MP_P1.0mm_Horizontal,TE 84952-6,
 1,M1,Tang Nano 20K,TangNano20K_Socket,"Sipeed Tang Nano 20K with pins + 2 sockets 1x20, 2.54 mm, 8.5 mm high",
 1,M2,Raspberry Pi Pico H,Pico_Socket,"Raspberry Pi Pico H + 2 sockets 1x20, 2.54 mm, 8.5 mm high",
 1,Q1,DMP3013SFV,Diodes_PowerDI3333-8,Diodes DMP3013SFV-7,
