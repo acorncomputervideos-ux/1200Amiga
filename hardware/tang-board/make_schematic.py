@@ -190,7 +190,7 @@ P.part('Q1', 'Transistor_FET:DMP3013SFV', 'DMP3013SFV', 60, 170, {1: 'VBUS_IN', 
 P.r('R3', '100k', 92, 170, 'VBUS_IN', 'GATE'); P.r('R4', '10k', 104, 170, 'GATE', 'PWR_EN_N')
 P.c('C2', '1u', 116, 170, 'VBUS_IN', 'GATE'); P.c('C3', '100n', 128, 170, '+5V', 'GATE')
 P.c('C5', '100u 10V', 148, 170, '+5V', fp=SM['C12']); P.c('C6', '100u 10V', 160, 170, '+5V', fp=SM['C12']); P.c('C7', '100n', 172, 170, '+5V'); P.flag('+5V', 184, 166)
-P.part('U2', 'Regulator_Linear:AMS1117-3.3', 'AMS1117-3.3', 230, 170, {1: 'GND', 2: '+3V3_HUB', 3: '+5V'}, 'Package_TO_SOT_SMD:SOT-223-3_TabPin2')
+P.part('U2', 'Regulator_Linear:AMS1117-3.3', 'AZ1117CH-3.3', 230, 170, {1: 'GND', 2: '+3V3_HUB', 3: '+5V'}, 'Package_TO_SOT_SMD:SOT-223-3_TabPin2')
 P.c('C8', '10u', 262, 172, '+5V', fp=SM['C8']); P.c('C9', '22u', 274, 172, '+3V3_HUB', fp=SM['C8'])
 P.part('TP1', 'Connector:TestPoint', '5V', 300, 172, {1: '+5V'}, 'TestPoint:TestPoint_Pad_D1.5mm'); P.part('TP2', 'Connector:TestPoint', '3V3 hub', 316, 172, {1: '+3V3_HUB'}, 'TestPoint:TestPoint_Pad_D1.5mm'); P.part('TP3', 'Connector:TestPoint', 'GND', 332, 172, {1: 'GND'}, 'TestPoint:TestPoint_Pad_D1.5mm')
 P.text('5 V in, and the button', 20, 25, 3, True)
@@ -262,6 +262,7 @@ U.c('C25', '10u', 309, 145, '+3V3_HUB', fp=SM['C8']); U.c('C26', '1u', 335, 145,
 U.r('R7', '10k', 365, 145, '+3V3_HUB', 'HUB_RST_N'); U.c('C17', '1u', 377, 145, 'HUB_RST_N')
 U.r('R17', '12k 1%', 225, 205, 'RBIAS', 'GND')
 U.part('Y1', 'Device:Crystal_GND24', '24 MHz', 265, 205, {1: 'XTAL1', 2: 'GND', 3: 'XTAL2', 4: 'GND'}, 'Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm')
+U.r('R18', '1M', 350, 205, 'XTAL1', 'XTAL2')     # Microchip, hardware design checklist DS00004211A, 6.1: required
 U.c('C28', '27p, to suit Y1', 300, 205, 'XTAL1'); U.c('C29', '27p, to suit Y1', 325, 205, 'XTAL2')
 U.text('One USB port of the Pico becomes six', 20, 20, 3, True)
 U.text('Ports 1 to 4: sockets at the back. USB 5: inside, on port 6 of the chip. USB 6: keyboard, on port 5. Port 7 is switched off by R16.\nBoard: every D+/D- pair 90 ohm, equal within 4 mm.', 20, 28)

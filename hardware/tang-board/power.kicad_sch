@@ -1071,7 +1071,7 @@
 (symbol (lib_id "Regulator_Linear:AMS1117-3.3") (at 229.87 170.18 0) (unit 1) (in_bom yes) (on_board yes) (dnp no)
 (uuid b7fe5213-35a9-5a08-9947-e03c5649b1e5)
 (property "Reference" "U2" (at 226.06 167.0 0) (effects (font (size 1.27 1.27))))
-(property "Value" "AMS1117-3.3" (at 229.87 167.0 0) (effects (font (size 1.27 1.27)) (justify left)))
+(property "Value" "AZ1117CH-3.3" (at 229.87 167.0 0) (effects (font (size 1.27 1.27)) (justify left)))
 (property "Footprint" "Package_TO_SOT_SMD:SOT-223-3_TabPin2" (at 229.87 170.18 0) (effects (font (size 1.27 1.27)) hide))
 (property "Datasheet" "" (at 229.87 170.18 0) (effects (font (size 1.27 1.27)) hide))
 (instances (project "tang-board" (path "/c565a9a2-e72d-5d2f-a30f-e9311df19b70/c5f47659-eab4-57dd-88eb-ce1389e86afa" (reference "U2") (unit 1)))))

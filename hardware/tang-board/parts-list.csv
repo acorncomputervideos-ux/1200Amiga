@@ -25,10 +25,11 @@ Quantity,References,Value,Footprint,Suggested part,Open
 3,R9 R10 R11,470R,R_0402_1005Metric,any,
 2,R13 R14,27R,R_0402_1005Metric,any,
 1,R17,12k 1%,R_0402_1005Metric,any,
+1,R18,1M,R_0402_1005Metric,any,
 4,RN1 RN2 RN3 RN4,4x 10k,R_Array_Convex_4x0402,any,
 1,SW1,ON/OFF,SW_Tactile_SPST_Angled_PTS645Vx58-2LFS,"C&K PTS645V series, right angle",length of the plunger to be measured
 1,U1,LTC2954CTS8-2,TSOT-23-8,Analog Devices LTC2954CTS8-2,
-1,U2,AMS1117-3.3,SOT-223-3_TabPin2,AMS1117-3.3,
+1,U2,AZ1117CH-3.3,SOT-223-3_TabPin2,Diodes AZ1117CH-3.3TRG1,not the H2 version: other pin order
 2,U3 U4,TPD4E05U06DQA,USON-10_2.5x1.0mm_P0.5mm,TI TPD4E05U06DQAR,
 2,U5 U19,LM66100DCK,SOT-363_SC-70-6,TI LM66100DCKR,
 1,U6,USB2517-JZX,QFN-64-1EP_9x9mm_P0.5mm_EP7.15x7.15mm_ThermalVias,Microchip USB2517-JZX,

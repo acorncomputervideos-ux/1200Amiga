@@ -44,7 +44,7 @@ or of this repository.
 ## Checked
 
 - KiCad 9's electrical rules check: no errors, no warnings
-- all 540 pins of the 107 parts are on the net they were meant for
+- all 542 pins of the 108 parts are on the net they were meant for
 - the pins of the Tang Nano that are used: the same in two of Sipeed's pictures, from above and below
 - tracks: KiCad's rules show every line connected, no shorts, all distances kept (at least 0.15 mm,
   holes 0.2 mm). What it still lists is harmless: outlines of the sockets beyond the edge, holes sized
